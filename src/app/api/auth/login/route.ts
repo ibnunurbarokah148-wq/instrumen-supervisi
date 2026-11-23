@@ -5,7 +5,8 @@ import { prisma } from "@/lib/prisma";
 import {
   checkRateLimit,
   COOKIE_NAME,
-  isSupervisorRole,
+  getDashboardPathByRole,
+  SESSION_COOKIE_OPTIONS,
   signToken,
   UserRole,
 } from "@/lib/auth";
@@ -15,7 +16,6 @@ import { logActivity } from "@/lib/settings";
 const LoginSchema = z.object({
   identifier: z.string().min(1, "Email atau NIP wajib diisi"),
   password: z.string().min(1, "Password wajib diisi"),
-  expectedRole: z.enum(["admin", "guru"]).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { identifier, password, expectedRole } = parsed.data;
+    const { identifier, password } = parsed.data;
     const cleanId = identifier.trim();
 
     const user = await prisma.user.findFirst({
@@ -62,28 +62,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Akun Anda sedang dinonaktifkan atau menunggu persetujuan Admin.",
-        },
-        { status: 403 }
-      );
-    }
-
-    const userIsSupervisor = isSupervisorRole(user.role);
-
-    if (expectedRole === "admin" && !userIsSupervisor) {
-      return NextResponse.json(
-        {
-          error:
-            "Akses ditolak: Akun Guru tidak dapat masuk melalui Portal Pimpinan/Supervisor. Silakan gunakan halaman Login Guru (/login).",
-        },
-        { status: 403 }
-      );
-    }
-    if (expectedRole === "guru" && userIsSupervisor) {
-      return NextResponse.json(
-        {
-          error:
-            "Akun ini adalah akun Kepala Sekolah / Pengawas / Admin. Silakan masuk melalui Portal Pimpinan (/admin/login).",
+            "Akun Anda sedang dinonaktifkan atau menunggu persetujuan Admin IT.",
         },
         { status: 403 }
       );
@@ -96,6 +75,8 @@ export async function POST(req: NextRequest) {
         namaUser: user.nama,
         role: user.role,
         aksi: "LOGIN_GAGAL",
+        entitas: "auth",
+        entitasId: user.id,
         detail: "Percobaan login gagal karena password salah",
       });
       return NextResponse.json(
@@ -110,9 +91,7 @@ export async function POST(req: NextRequest) {
     });
 
     const resolvedRole: UserRole =
-      user.role === "kepala_sekolah" ||
-      user.role === "pengawas" ||
-      user.role === "admin"
+      user.role === "kepala_sekolah" || user.role === "admin"
         ? (user.role as UserRole)
         : "guru";
 
@@ -128,6 +107,8 @@ export async function POST(req: NextRequest) {
       namaUser: user.nama,
       role: resolvedRole,
       aksi: "LOGIN_BERHASIL",
+      entitas: "auth",
+      entitasId: user.id,
       detail: `${user.nama} (${resolvedRole}) berhasil masuk ke sistem`,
     });
 
@@ -140,15 +121,10 @@ export async function POST(req: NextRequest) {
         role: resolvedRole,
         jabatan: user.jabatan,
       },
-      redirectTo: userIsSupervisor ? "/admin" : "/guru",
+      redirectTo: getDashboardPathByRole(resolvedRole),
     });
 
-    res.cookies.set(COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    res.cookies.set(COOKIE_NAME, token, SESSION_COOKIE_OPTIONS);
 
     return res;
   } catch (err: unknown) {

@@ -16,6 +16,7 @@ import {
   Radio,
   X,
 } from "lucide-react";
+import { ModalDialog } from "@/components/ModalDialog";
 
 const AI_PROVIDER_TEMPLATES = [
   {
@@ -274,7 +275,6 @@ export default function AdminPengaturanApiPage() {
     .toLowerCase()
     .includes("unorouter.com");
 
-  // Handler untuk menarik SEMUA model dari provider (dengan auto-filter text-only untuk OpenRouter & UnoRouter)
   const handleFetchAllModels = async () => {
     setFetchingModels(true);
     setModelFetchMsg("");
@@ -294,16 +294,18 @@ export default function AdminPengaturanApiPage() {
         setShowModelModal(true);
         if (data.provider === "openrouter" || data.provider === "unorouter") {
           setModelFetchMsg(
-            `✅ Berhasil menarik ${data.models.length} model (Khusus disaring AI Generate Text saja).`
+            `Berhasil menarik ${data.models.length} model (disaring khusus AI generate text).`
           );
         } else {
-          setModelFetchMsg(`✅ Ditemukan ${data.models.length} model dari provider.`);
+          setModelFetchMsg(
+            `Ditemukan ${data.models.length} model dari provider.`
+          );
         }
       } else {
-        setModelFetchMsg(`❌ ${data.error || "Gagal menarik daftar model."}`);
+        setModelFetchMsg(data.error || "Gagal menarik daftar model.");
       }
     } catch {
-      setModelFetchMsg("❌ Gagal menghubungi server saat menarik model.");
+      setModelFetchMsg("Gagal menghubungi server saat menarik model.");
     } finally {
       setFetchingModels(false);
     }
@@ -334,7 +336,6 @@ export default function AdminPengaturanApiPage() {
     }
   };
 
-  // Uji koneksi AI dengan dukungan STREAMING token-by-token
   const handleTestOpenAI = async () => {
     setTestingOpenAi(true);
     setIsStreamingAi(true);
@@ -355,12 +356,12 @@ export default function AdminPengaturanApiPage() {
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
-        setOpenAiResult(`❌ ${errJson.error || "Koneksi ke AI gagal."}`);
+        setOpenAiResult(`Error: ${errJson.error || "Koneksi ke AI gagal."}`);
         return;
       }
 
       if (!res.body) {
-        setOpenAiResult("❌ Browser tidak mendukung streaming response.");
+        setOpenAiResult("Error: Browser tidak mendukung streaming response.");
         return;
       }
 
@@ -371,18 +372,19 @@ export default function AdminPengaturanApiPage() {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        accumulated += chunk;
+        accumulated += decoder.decode(value, { stream: true });
         setOpenAiResult(accumulated);
       }
+      accumulated += decoder.decode();
+      setOpenAiResult(accumulated);
 
       const elapsed = Date.now() - startTime;
       setOpenAiResult(
-        (prev) => `⚡ [Streaming Selesai - ${elapsed}ms]\n${prev}`
+        (prev) => `[Streaming Selesai - ${elapsed}ms]\n${prev}`
       );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      setOpenAiResult(`❌ Gagal streaming: ${msg}`);
+      setOpenAiResult(`Gagal streaming: ${msg}`);
     } finally {
       setTestingOpenAi(false);
       setIsStreamingAi(false);
@@ -403,9 +405,9 @@ export default function AdminPengaturanApiPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        setShirokoResult(`✅ ${data.message}`);
+        setShirokoResult(data.message);
       } else {
-        setShirokoResult(`❌ ${data.error}`);
+        setShirokoResult(`Gagal: ${data.error}`);
       }
     } finally {
       setTestingShiroko(false);
@@ -414,9 +416,12 @@ export default function AdminPengaturanApiPage() {
 
   if (loading) {
     return (
-      <div className="p-12 text-center">
-        <RefreshCw className="w-7 h-7 text-sora-500 animate-spin mx-auto mb-2" />
-        <p className="text-sm text-slate-500">Memuat pengaturan API...</p>
+      <div className="p-12 text-center" role="status">
+        <RefreshCw
+          className="w-7 h-7 text-sora-700 motion-safe:animate-spin mx-auto mb-2"
+          aria-hidden="true"
+        />
+        <p className="text-sm text-slate-600">Memuat pengaturan API...</p>
       </div>
     );
   }
@@ -427,12 +432,12 @@ export default function AdminPengaturanApiPage() {
       <div className="rounded-3xl bg-slate-900 text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-2xl bg-sora-500/20 border border-sora-400/30 flex items-center justify-center shrink-0">
-            <Shield className="w-5 h-5 text-sora-300" />
+            <Shield className="w-5 h-5 text-sora-300" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="font-display font-bold text-base">
+            <h2 className="font-display font-bold text-base">
               Brankas Konfigurasi API (Terenkripsi AES-256)
-            </h3>
+            </h2>
             <p className="text-xs text-slate-300 mt-0.5">
               Semua API Key disimpan terenkripsi di database, disamarkan (masked), dan tidak pernah dikirim ke sisi frontend Guru.
             </p>
@@ -441,15 +446,16 @@ export default function AdminPengaturanApiPage() {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-sora-500 to-sakura-500 text-white font-bold text-xs shadow-lg hover:opacity-95 transition shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-sora-700 to-sakura-600 text-white font-bold text-xs shadow-lg hover:opacity-95 transition shrink-0"
         >
-          <Save className="w-4 h-4" />
+          <Save className="w-4 h-4" aria-hidden="true" />
           {saving ? "Menyimpan..." : "Simpan Semua Pengaturan"}
         </button>
       </div>
 
       {toast && (
         <div
+          role={toast.type === "err" ? "alert" : "status"}
           className={`p-4 rounded-2xl border text-sm font-bold flex items-center gap-2 ${
             toast.type === "ok"
               ? "bg-emerald-50 border-emerald-200 text-emerald-800"
@@ -457,11 +463,17 @@ export default function AdminPengaturanApiPage() {
           }`}
         >
           {toast.type === "ok" ? (
-            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+            <CheckCircle2
+              className="w-5 h-5 text-emerald-700 shrink-0"
+              aria-hidden="true"
+            />
           ) : (
-            <AlertCircle className="w-5 h-5 text-rose-600" />
+            <AlertCircle
+              className="w-5 h-5 text-rose-700 shrink-0"
+              aria-hidden="true"
+            />
           )}
-          {toast.msg}
+          <span>{toast.msg}</span>
         </div>
       )}
 
@@ -469,13 +481,13 @@ export default function AdminPengaturanApiPage() {
       <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-card space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
           <div>
-            <span className="px-2.5 py-0.5 rounded-full bg-sora-100 text-sora-700 text-xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-sora-100 text-sora-800 text-xs font-bold">
               AI Evaluator
             </span>
-            <h3 className="font-display font-bold text-lg text-slate-900 mt-1">
-              1. Konfigurasi AI Provider & Endpoint
-            </h3>
-            <p className="text-xs text-slate-500">
+            <h2 className="font-display font-bold text-lg text-slate-900 mt-1">
+              1. Konfigurasi AI Provider &amp; Endpoint
+            </h2>
+            <p className="text-xs text-slate-600">
               Pilih template siap pakai (GPT, Claude, Gemini, Grok, Ollama Lokal) atau gunakan Custom Provider seperti UnoRouter.
             </p>
           </div>
@@ -483,11 +495,12 @@ export default function AdminPengaturanApiPage() {
             type="button"
             onClick={handleTestOpenAI}
             disabled={testingOpenAi}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sora-50 border border-sora-200 text-sora-700 hover:bg-sora-100 text-xs font-bold transition shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sora-50 border border-sora-300 text-sora-800 hover:bg-sora-100 text-xs font-bold transition shadow-sm"
           >
             <Radio
+              aria-hidden="true"
               className={`w-3.5 h-3.5 ${
-                isStreamingAi ? "animate-pulse text-emerald-600" : ""
+                isStreamingAi ? "motion-safe:animate-pulse text-emerald-700" : ""
               }`}
             />
             {testingOpenAi
@@ -499,10 +512,10 @@ export default function AdminPengaturanApiPage() {
         </div>
 
         {/* Pilihan Template Provider AI */}
-        <div className="space-y-2.5">
-          <label className="block text-xs font-bold text-slate-700">
+        <fieldset className="space-y-2.5">
+          <legend className="block text-xs font-bold text-slate-700">
             Pilih Template Provider AI:
-          </label>
+          </legend>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
             {AI_PROVIDER_TEMPLATES.map((tpl) => {
               const active = selectedProvider === tpl.id;
@@ -510,19 +523,20 @@ export default function AdminPengaturanApiPage() {
                 <button
                   key={tpl.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => handleSelectProviderTemplate(tpl)}
                   className={`p-3 rounded-2xl border text-left transition flex flex-col justify-between gap-1.5 ${
                     active
-                      ? "border-sora-500 bg-sora-50/70 ring-2 ring-sora-500/20"
-                      : "border-slate-200 hover:border-slate-300 bg-white"
+                      ? "border-sora-700 bg-sora-50/70 ring-2 ring-sora-500/20"
+                      : "border-slate-300 hover:border-slate-400 bg-white"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span
-                      className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                      className={`text-xs font-extrabold px-2 py-0.5 rounded-full ${
                         active
-                          ? "bg-sora-600 text-white"
-                          : "bg-slate-100 text-slate-600"
+                          ? "bg-sora-700 text-white"
+                          : "bg-slate-100 text-slate-700"
                       }`}
                     >
                       {tpl.badge}
@@ -535,12 +549,12 @@ export default function AdminPengaturanApiPage() {
               );
             })}
           </div>
-          <p className="text-[11px] text-slate-500">{activeTemplate.desc}</p>
+          <p className="text-xs text-slate-600">{activeTemplate.desc}</p>
 
           {/* Sub-Preset Khusus Custom Provider */}
           {selectedProvider === "custom" && (
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
-              <span className="block text-[11px] font-bold text-slate-700">
+              <span className="block text-xs font-bold text-slate-700">
                 Pintasan Custom Provider Populer:
               </span>
               <div className="flex flex-wrap gap-2">
@@ -552,11 +566,12 @@ export default function AdminPengaturanApiPage() {
                     <button
                       key={sub.name}
                       type="button"
+                      aria-pressed={isSubActive}
                       onClick={() => handleSelectCustomSubPreset(sub)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
                         isSubActive
                           ? "bg-slate-900 text-white border-slate-900"
-                          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                          : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
                       }`}
                     >
                       {sub.name}
@@ -567,66 +582,85 @@ export default function AdminPengaturanApiPage() {
             </div>
           )}
 
-          {/* Info Status Harga Otomatis vs Standar */}
           {isUnoRouterActive ? (
             <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center justify-between gap-2">
               <span>
-                ⚡ <strong>Mode Harga UnoRouter Aktif:</strong> Estimasi biaya pada menu <em>Log & Keamanan</em> otomatis menarik rasio harga model langsung dari endpoint <code>https://api.unorouter.com/api/pricing</code>.
+                <strong>Mode Harga UnoRouter Aktif:</strong> Estimasi biaya pada menu <em>Log &amp; Keamanan</em> otomatis menarik rasio harga model langsung dari endpoint <code>https://api.unorouter.com/api/pricing</code>.
               </span>
             </div>
           ) : (settings.openai_base_url || "").toLowerCase().includes("openrouter.ai") ? (
             <div className="p-3 rounded-2xl bg-sora-50 border border-sora-200 text-xs text-sora-800">
-              ⚡ <strong>Mode OpenRouter Aktif:</strong> Estimasi biaya ditarik langsung dari properti pricing prompt & completion per token.
+              <strong>Mode OpenRouter Aktif:</strong> Estimasi biaya ditarik langsung dari properti pricing prompt &amp; completion per token.
             </div>
           ) : (settings.openai_base_url || "").toLowerCase().includes("xkiro.com") ? (
             <div className="p-3 rounded-2xl bg-purple-50 border border-purple-200 text-xs text-purple-800">
-              ⚡ <strong>Mode xKiro Aktif:</strong> Estimasi biaya ditarik langsung dari pricing input & output token.
+              <strong>Mode xKiro Aktif:</strong> Estimasi biaya ditarik langsung dari pricing input &amp; output token.
             </div>
           ) : (
             <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
-              ℹ️ <strong>Mode Estimasi Standar:</strong> Menggunakan perhitungan tarif acuan model efisien ($0.60 per 1M token).
+              <strong>Mode Estimasi Standar:</strong> Menggunakan perhitungan tarif acuan model efisien ($0.60 per 1M token).
             </div>
           )}
-        </div>
+        </fieldset>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
+            <label
+              htmlFor="openai-base-url"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
               Base URL Endpoint
             </label>
             <input
-              type="text"
+              id="openai-base-url"
+              type="url"
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
               value={settings.openai_base_url || ""}
               onChange={(e) => updateField("openai_base_url", e.target.value)}
               placeholder={activeTemplate.baseUrl}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-400 text-sm font-mono"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
+            <label
+              htmlFor="openai-api-key"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
               API Key Provider{" "}
               {hasSecret.openai_api_key && (
-                <span className="text-emerald-600 font-semibold">(Tersimpan)</span>
+                <span className="text-emerald-700 font-semibold">(Tersimpan)</span>
               )}
             </label>
             <div className="relative">
               <input
+                id="openai-api-key"
                 type={showOpenAiKey ? "text" : "password"}
+                spellCheck={false}
+                autoCapitalize="none"
+                autoCorrect="off"
                 value={settings.openai_api_key || ""}
                 onChange={(e) => updateField("openai_api_key", e.target.value)}
                 placeholder={activeTemplate.keyPlaceholder}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono pr-10"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-400 text-sm font-mono pr-11"
               />
               <button
                 type="button"
+                aria-pressed={showOpenAiKey}
+                aria-label={
+                  showOpenAiKey
+                    ? "Sembunyikan API Key Provider"
+                    : "Tampilkan API Key Provider"
+                }
                 onClick={() => setShowOpenAiKey((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-600 hover:text-slate-900"
               >
                 {showOpenAiKey ? (
-                  <EyeOff className="w-4 h-4" />
+                  <EyeOff className="w-4 h-4" aria-hidden="true" />
                 ) : (
-                  <Eye className="w-4 h-4" />
+                  <Eye className="w-4 h-4" aria-hidden="true" />
                 )}
               </button>
             </div>
@@ -634,18 +668,24 @@ export default function AdminPengaturanApiPage() {
 
           <div>
             <div className="flex items-center justify-between gap-2 mb-1">
-              <label className="block text-xs font-bold text-slate-700">
+              <label
+                htmlFor="openai-model-input"
+                className="block text-xs font-bold text-slate-700"
+              >
                 Nama Model
               </label>
               <button
                 type="button"
                 onClick={handleFetchAllModels}
                 disabled={fetchingModels}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sora-100 hover:bg-sora-200 text-sora-800 text-[11px] font-bold transition"
-                title="Tarik semua model dari provider dengan filter khusus teks"
+                aria-label="Tarik semua model teks dari provider"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sora-100 hover:bg-sora-200 text-sora-800 text-xs font-bold transition"
               >
                 <Sparkles
-                  className={`w-3 h-3 ${fetchingModels ? "animate-spin" : ""}`}
+                  aria-hidden="true"
+                  className={`w-3 h-3 ${
+                    fetchingModels ? "motion-safe:animate-spin" : ""
+                  }`}
                 />
                 {fetchingModels
                   ? "Menarik Model..."
@@ -653,32 +693,35 @@ export default function AdminPengaturanApiPage() {
               </button>
             </div>
             <input
+              id="openai-model-input"
               type="text"
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
               value={settings.openai_model || ""}
               onChange={(e) => updateField("openai_model", e.target.value)}
               placeholder={activeTemplate.defaultModel}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-400 text-sm font-mono"
             />
-            {/* Info penarikan model */}
             {modelFetchMsg && (
-              <p className="text-[11px] font-semibold text-slate-600 mt-1">
+              <p role="status" className="text-xs font-semibold text-slate-600 mt-1">
                 {modelFetchMsg}
               </p>
             )}
-            {/* Chip Rekomendasi Model Sesuai Template */}
             <div className="flex flex-wrap items-center gap-1.5 mt-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">
+              <span className="text-xs font-bold text-slate-600 uppercase">
                 Rekomendasi Cepat:
               </span>
               {recommendedModels.map((m) => (
                 <button
                   key={m}
                   type="button"
+                  aria-pressed={settings.openai_model === m}
                   onClick={() => updateField("openai_model", m)}
-                  className={`px-2 py-0.5 rounded-lg text-[11px] font-mono border transition ${
+                  className={`px-2 py-0.5 rounded-lg text-xs font-mono border transition ${
                     settings.openai_model === m
-                      ? "bg-sora-600 text-white border-sora-600 font-bold"
-                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                      ? "bg-sora-700 text-white border-sora-700 font-bold"
+                      : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
                   }`}
                 >
                   {m}
@@ -688,7 +731,7 @@ export default function AdminPengaturanApiPage() {
                 <button
                   type="button"
                   onClick={() => setShowModelModal(true)}
-                  className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 transition"
+                  className="px-2 py-0.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-900 hover:bg-amber-200 transition"
                 >
                   Lihat Semua ({fetchedModels.length} Model Teks)
                 </button>
@@ -698,10 +741,14 @@ export default function AdminPengaturanApiPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label
+                htmlFor="openai-temp-input"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
                 Temperature (0.0 - 1.5)
               </label>
               <input
+                id="openai-temp-input"
                 type="number"
                 step="0.1"
                 min="0"
@@ -710,14 +757,18 @@ export default function AdminPengaturanApiPage() {
                 onChange={(e) =>
                   updateField("openai_temperature", e.target.value)
                 }
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-400 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label
+                htmlFor="openai-max-tokens"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
                 Max Tokens
               </label>
               <input
+                id="openai-max-tokens"
                 type="number"
                 step="100"
                 min="256"
@@ -726,214 +777,253 @@ export default function AdminPengaturanApiPage() {
                 onChange={(e) =>
                   updateField("openai_max_tokens", e.target.value)
                 }
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-400 text-sm"
               />
             </div>
           </div>
         </div>
 
         {openAiResult && (
-          <div className="p-4 rounded-2xl bg-slate-900 text-slate-100 border border-slate-800 font-mono text-xs whitespace-pre-wrap leading-relaxed relative">
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 text-[10px] text-slate-400 font-sans">
-              <span className="font-bold uppercase tracking-wider flex items-center gap-1.5 text-sora-400">
-                <Radio className="w-3 h-3 animate-pulse" />
+          <div
+            aria-live="polite"
+            className="p-4 rounded-2xl bg-slate-900 text-slate-100 border border-slate-800 font-mono text-xs whitespace-pre-wrap leading-relaxed relative"
+          >
+            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 text-xs text-slate-300 font-sans">
+              <span className="font-bold uppercase tracking-wider flex items-center gap-1.5 text-sora-300">
+                <Radio
+                  aria-hidden="true"
+                  className={`w-3 h-3 ${isStreamingAi ? "motion-safe:animate-pulse" : ""}`}
+                />
                 Live Response Stream
               </span>
               <span>{isStreamingAi ? "Sedang Mengetik..." : "Selesai"}</span>
             </div>
             {openAiResult}
-            {isStreamingAi && (
-              <span className="inline-block w-2 h-4 bg-sora-400 animate-pulse ml-0.5 align-middle" />
-            )}
           </div>
         )}
 
-        {/* Modal / Dialog Pemilih Semua Model dari Provider */}
-        {showModelModal && (
-          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-              <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                  <h4 className="font-display font-bold text-base text-slate-900">
-                    Pilih Model AI dari Provider
-                  </h4>
-                  <p className="text-xs text-slate-500">
-                    Total {fetchedModels.length} model tersedia (Khusus OpenRouter & UnoRouter disaring HANYA AI generate text).
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowModelModal(false)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+        {/* Modal Pemilih Semua Model */}
+        <ModalDialog
+          open={showModelModal}
+          onClose={() => setShowModelModal(false)}
+          titleId="modal-model-picker-title"
+          className="max-w-2xl bg-transparent border-0 shadow-none overflow-visible"
+        >
+          <div className="bg-white rounded-3xl w-full max-h-[85dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h2
+                  id="modal-model-picker-title"
+                  className="font-display font-bold text-base text-slate-900"
                 >
-                  <X className="w-5 h-5" />
-                </button>
+                  Pilih Model AI dari Provider
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Total {fetchedModels.length} model tersedia (Khusus OpenRouter &amp; UnoRouter disaring hanya AI generate text).
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowModelModal(false)}
+                aria-label="Tutup dialog pemilih model"
+                className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
 
-              {/* Input Pencarian Model Real-time */}
-              <div className="p-4 border-b border-slate-100 bg-slate-50">
-                <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={modelSearch}
-                    onChange={(e) => setModelSearch(e.target.value)}
-                    placeholder="Cari model (misal: flash, mini, sonnet, free, llama)..."
-                    className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-sora-500"
-                    autoFocus
-                  />
-                </div>
-              </div>
-
-              {/* Daftar Model yang Difilter */}
-              <div className="overflow-y-auto p-4 space-y-2 flex-1 divide-y divide-slate-100">
-                {fetchedModels
-                  .filter((m) => {
-                    const q = modelSearch.toLowerCase();
-                    return (
-                      m.id.toLowerCase().includes(q) ||
-                      (m.name || "").toLowerCase().includes(q) ||
-                      (m.pricingSummary || "").toLowerCase().includes(q)
-                    );
-                  })
-                  .map((m) => {
-                    const isSelected = settings.openai_model === m.id;
-                    return (
-                      <div
-                        key={m.id}
-                        className={`pt-2 first:pt-0 flex items-center justify-between gap-3 p-3 rounded-2xl transition ${
-                          isSelected
-                            ? "bg-sora-50 border border-sora-300"
-                            : "hover:bg-slate-50"
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono font-bold text-xs text-slate-900 truncate">
-                              {m.id}
-                            </span>
-                            {m.isFree && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700">
-                                Gratis :free
-                              </span>
-                            )}
-                          </div>
-                          {m.pricingSummary && (
-                            <p className="text-[11px] text-slate-500 mt-0.5">
-                              Tarif:{" "}
-                              <span className="font-semibold text-slate-700">
-                                {m.pricingSummary}
-                              </span>
-                            </p>
-                          )}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            updateField("openai_model", m.id);
-                            setShowModelModal(false);
-                          }}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 ${
-                            isSelected
-                              ? "bg-sora-600 text-white"
-                              : "bg-slate-100 hover:bg-slate-200 text-slate-800"
-                          }`}
-                        >
-                          {isSelected ? "Terpilih" : "Gunakan"}
-                        </button>
-                      </div>
-                    );
-                  })}
-              </div>
-
-              <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowModelModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100"
-                >
-                  Tutup
-                </button>
+            <div className="p-4 border-b border-slate-100 bg-slate-50">
+              <div className="relative">
+                <label htmlFor="model-search-input" className="visually-hidden">
+                  Cari nama model AI
+                </label>
+                <Search
+                  className="w-4 h-4 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  id="model-search-input"
+                  type="search"
+                  value={modelSearch}
+                  onChange={(e) => setModelSearch(e.target.value)}
+                  placeholder="Cari model (misal: flash, mini, sonnet, free, llama)..."
+                  className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-400 text-xs bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sora-700"
+                  autoFocus
+                />
               </div>
             </div>
+
+            <div className="overflow-y-auto p-4 space-y-2 flex-1 divide-y divide-slate-100">
+              {fetchedModels
+                .filter((m) => {
+                  const q = modelSearch.toLowerCase();
+                  return (
+                    m.id.toLowerCase().includes(q) ||
+                    (m.name || "").toLowerCase().includes(q) ||
+                    (m.pricingSummary || "").toLowerCase().includes(q)
+                  );
+                })
+                .map((m) => {
+                  const isSelected = settings.openai_model === m.id;
+                  return (
+                    <div
+                      key={m.id}
+                      className={`pt-2 first:pt-0 flex items-center justify-between gap-3 p-3 rounded-2xl transition ${
+                        isSelected
+                          ? "bg-sora-50 border border-sora-300"
+                          : "hover:bg-slate-50"
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono font-bold text-xs text-slate-900 truncate">
+                            {m.id}
+                          </span>
+                          {m.isFree && (
+                            <span className="px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">
+                              Gratis :free
+                            </span>
+                          )}
+                        </div>
+                        {m.pricingSummary && (
+                          <p className="text-xs text-slate-600 mt-0.5">
+                            Tarif:{" "}
+                            <span className="font-semibold text-slate-800">
+                              {m.pricingSummary}
+                            </span>
+                          </p>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateField("openai_model", m.id);
+                          setShowModelModal(false);
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 ${
+                          isSelected
+                            ? "bg-sora-700 text-white"
+                            : "bg-slate-100 hover:bg-slate-200 text-slate-800"
+                        }`}
+                      >
+                        {isSelected ? "Terpilih" : "Gunakan"}
+                      </button>
+                    </div>
+                  );
+                })}
+            </div>
+
+            <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowModelModal(false)}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100"
+              >
+                Tutup
+              </button>
+            </div>
           </div>
-        )}
+        </ModalDialog>
       </div>
 
       {/* 2. Integrasi Bot Shiroko */}
       <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
           <div>
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
               WhatsApp Gateway
             </span>
-            <h3 className="font-display font-bold text-lg text-slate-900 mt-1">
-              2. Integrasi Bot WhatsApp Shiroko (Ambil Hasil & Laporan PDF WA)
-            </h3>
-            <p className="text-xs text-slate-500">
-              Kirim notifikasi pengesahan serta sediakan endpoint bagi guru untuk mengambil ringkasan hasil, RTL Pengawas, dan dokumen PDF resmi langsung melalui Bot WhatsApp Shiroko.
+            <h2 className="font-display font-bold text-lg text-slate-900 mt-1">
+              2. Integrasi Bot WhatsApp Shiroko (Ambil Hasil &amp; Laporan PDF WA)
+            </h2>
+            <p className="text-xs text-slate-600">
+              Kirim notifikasi pengesahan serta sediakan endpoint bagi guru untuk mengambil ringkasan hasil, RTL Kepala Sekolah, dan dokumen PDF resmi langsung melalui Bot WhatsApp Shiroko.
             </p>
           </div>
           <button
             type="button"
             onClick={handleTestShiroko}
             disabled={testingShiroko}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 text-xs font-bold transition"
           >
-            <Send className="w-3.5 h-3.5" />
+            <Send className="w-3.5 h-3.5" aria-hidden="true" />
             {testingShiroko ? "Mengirim..." : "Uji Kirim Pesan"}
           </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
+            <label
+              htmlFor="shiroko-url-input"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
               URL Endpoint Bot Shiroko
             </label>
             <input
-              type="text"
+              id="shiroko-url-input"
+              type="url"
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
               value={settings.shiroko_url || ""}
               onChange={(e) => updateField("shiroko_url", e.target.value)}
               placeholder="http://localhost:4000/api/webhook"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-400 text-sm font-mono"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
+            <label
+              htmlFor="shiroko-secret-input"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
               Secret / Token (Header x-api-key)
             </label>
             <div className="relative">
               <input
+                id="shiroko-secret-input"
                 type={showShirokoSecret ? "text" : "password"}
+                spellCheck={false}
+                autoCapitalize="none"
+                autoCorrect="off"
                 value={settings.shiroko_secret || ""}
                 onChange={(e) => updateField("shiroko_secret", e.target.value)}
                 placeholder="shiroko-secret-key"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono pr-10"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-400 text-sm font-mono pr-11"
               />
               <button
                 type="button"
+                aria-pressed={showShirokoSecret}
+                aria-label={
+                  showShirokoSecret
+                    ? "Sembunyikan Secret Bot Shiroko"
+                    : "Tampilkan Secret Bot Shiroko"
+                }
                 onClick={() => setShowShirokoSecret((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-600 hover:text-slate-900"
               >
                 {showShirokoSecret ? (
-                  <EyeOff className="w-4 h-4" />
+                  <EyeOff className="w-4 h-4" aria-hidden="true" />
                 ) : (
-                  <Eye className="w-4 h-4" />
+                  <Eye className="w-4 h-4" aria-hidden="true" />
                 )}
               </button>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
+            <label
+              htmlFor="shiroko-enabled-select"
+              className="block text-xs font-bold text-slate-700 mb-1"
+            >
               Status Integrasi
             </label>
             <select
+              id="shiroko-enabled-select"
               value={settings.shiroko_enabled || "false"}
               onChange={(e) => updateField("shiroko_enabled", e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white font-semibold"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-400 text-sm bg-white font-semibold"
             >
               <option value="true">Aktif (Kirim Otomatis)</option>
               <option value="false">Nonaktif</option>
@@ -943,22 +1033,25 @@ export default function AdminPengaturanApiPage() {
 
         <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 space-y-1">
           <p className="font-bold text-slate-800 flex items-center gap-1.5">
-            <KeyRound className="w-3.5 h-3.5 text-sora-600" />
+            <KeyRound className="w-3.5 h-3.5 text-sora-700" aria-hidden="true" />
             Endpoint Penghubung Bot Shiroko yang Tersedia:
           </p>
-          <p className="font-mono text-[11px]">
+          <p className="font-mono text-xs">
             • POST /api/integrasi/shiroko/notify — Kirim notifikasi hasil / pengingat tenggat
           </p>
-          <p className="font-mono text-[11px]">
+          <p className="font-mono text-xs">
             • GET /api/integrasi/shiroko/hasil/:nomor — Bot mengambil ringkasan hasil guru via nomor WA
           </p>
-          <p className="font-mono text-[11px]">
-            • POST /api/integrasi/shiroko/kirim-podcast — Kirim ringkasan hasil & file PDF resmi (Base64) ke WhatsApp guru
+          <p className="font-mono text-xs">
+            • POST /api/integrasi/shiroko/kirim-podcast — Kirim ringkasan hasil &amp; file PDF resmi (Base64) ke WhatsApp guru
           </p>
         </div>
 
         {shirokoResult && (
-          <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs font-medium text-slate-800">
+          <div
+            role="status"
+            className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs font-medium text-slate-800"
+          >
             {shirokoResult}
           </div>
         )}

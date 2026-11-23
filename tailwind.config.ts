@@ -29,7 +29,7 @@ const config: Config = {
         sakura: {
           50: "#fff1f5",
           100: "#ffe4ec",
-          200: "#fecddde",
+          200: "#fecdd8",
           300: "#fda4c2",
           400: "#fb71a1",
           500: "#f43f80",

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminIT } from "@/lib/auth";
 import { getAllSettingsDecrypted, logActivity } from "@/lib/settings";
 
 export async function POST(req: NextRequest) {
-  const { session, error } = await requireAdmin();
+  const { session, error } = await requireAdminIT();
   if (error) return error;
 
   try {
@@ -34,8 +34,6 @@ export async function POST(req: NextRequest) {
     };
 
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 5000);
       const res = await fetch(url, {
         method: "POST",
         headers: {
@@ -43,9 +41,8 @@ export async function POST(req: NextRequest) {
           "x-api-key": secret,
         },
         body: JSON.stringify(payload),
-        signal: controller.signal,
+        signal: AbortSignal.timeout(5000),
       });
-      clearTimeout(timeout);
 
       await logActivity({
         userId: session.userId,

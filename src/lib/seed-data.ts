@@ -11,25 +11,35 @@ const SKALA_RUBRIK = [
 
 export async function ensureSeeded(forceReset: boolean = false) {
   if (!forceReset) {
-    const [userCount, kepsekCount, pengawasCount, perangkatCount] =
-      await Promise.all([
-        prisma.user.count(),
-        prisma.user.count({ where: { role: "kepala_sekolah" } }),
-        prisma.user.count({ where: { role: "pengawas" } }),
-        prisma.perangkatSupervisi.count(),
-      ]);
+    const [
+      userCount,
+      kepsekCount,
+      adminCount,
+      invalidRoleCount,
+      perangkatCount,
+    ] = await Promise.all([
+      prisma.user.count(),
+      prisma.user.count({ where: { role: "kepala_sekolah" } }),
+      prisma.user.count({ where: { role: "admin" } }),
+      prisma.user.count({
+        where: { role: { notIn: ["guru", "kepala_sekolah", "admin"] } },
+      }),
+      prisma.perangkatSupervisi.count(),
+    ]);
 
-    // Jika sudah ada 4 role SIPENA dan perangkat sudah ada, tidak perlu re-seed
+    // Jika sudah ada 3 role SIPENA (tanpa role lama) dan perangkat sudah ada, tidak perlu re-seed
     if (
       userCount > 0 &&
       kepsekCount > 0 &&
-      pengawasCount > 0 &&
+      adminCount > 0 &&
+      invalidRoleCount === 0 &&
       perangkatCount > 0
     ) {
       return { seeded: false };
     }
   }
 
+  await prisma.logIntegrasi.deleteMany();
   await prisma.perangkatSupervisi.deleteMany();
   await prisma.hasil.deleteMany();
   await prisma.jawaban.deleteMany();
@@ -68,24 +78,24 @@ export async function ensureSeeded(forceReset: boolean = false) {
   );
   const demoPass = await bcrypt.hash("guru123", 10);
 
-  // 1. Admin Sistem
+  // 1. Administrator IT & Pengelola Server
   const admin = await prisma.user.create({
     data: {
-      nama: "Administrator Sistem SIPENA",
+      nama: "Administrator IT SIPENA",
       email: process.env.ADMIN_DEFAULT_EMAIL || "admin@sekolah.sch.id",
       nip: "198501012010011001",
       passwordHash: adminPass,
       role: "admin",
-      jabatan: "Operator & Administrator Sekolah",
+      jabatan: "Administrator IT & Pengelola Server",
       unitKerja: "SDN 01 Menteng",
       nomorWA: "6281200000001",
-      mapel: "Tata Usaha & Manajemen Sistem",
+      mapel: "Infrastruktur TI & Sistem Sekolah",
       aktif: true,
       lastLoginAt: new Date(),
     },
   });
 
-  // 2. Kepala Sekolah (Supervisor Penilai & Pengesah Laporan)
+  // 2. Kepala Sekolah (Supervisor Utama, Penilai, Pengesah & Penetap RTL)
   const kepsek = await prisma.user.create({
     data: {
       nama: "Dr. Hj. Ratna Kusuma, M.Pd.",
@@ -102,24 +112,7 @@ export async function ensureSeeded(forceReset: boolean = false) {
     },
   });
 
-  // 3. Pengawas Sekolah Pembina (Peninjau Akhir & Pemberi RTL)
-  const pengawas = await prisma.user.create({
-    data: {
-      nama: "Drs. H. Bambang Sudibyo, M.Pd.",
-      email: "pengawas@sekolah.sch.id",
-      nip: "196805121993031004",
-      passwordHash: adminPass,
-      role: "pengawas",
-      jabatan: "Pengawas Sekolah Pembina",
-      unitKerja: "Dinas Pendidikan Wilayah I",
-      nomorWA: "6281200000003",
-      mapel: "Pembinaan Mutu & Tindak Lanjut",
-      aktif: true,
-      lastLoginAt: new Date(),
-    },
-  });
-
-  // 4. Empat Akun Guru dengan beragam tahap workflow SIPENA
+  // 3. Empat Akun Guru dengan beragam tahap workflow SIPENA
   const guru1 = await prisma.user.create({
     data: {
       nama: "Budi Santoso, S.Pd., M.Pd.",
@@ -438,9 +431,12 @@ export async function ensureSeeded(forceReset: boolean = false) {
     guru: typeof guru1;
     instrumen: typeof instrumen1;
     daysAgo: number;
+    topikPembelajaran?: string;
+    kelasFase?: string;
     statusPenugasan:
       | "tindak_lanjut"
       | "selesai"
+      | "menunggu_pengesahan"
       | "dalam_penilaian"
       | "perlu_revisi"
       | "menunggu_verifikasi"
@@ -461,6 +457,11 @@ export async function ensureSeeded(forceReset: boolean = false) {
       tenggat: string;
       progres: string;
     };
+    refleksi?: {
+      positif: string;
+      kendala: string;
+      aksi: string;
+    };
     sampleAnswers: Record<
       number,
       { nilai: number | string; catatan: string; buktiUrl?: string }
@@ -476,6 +477,10 @@ export async function ensureSeeded(forceReset: boolean = false) {
         instrumenId: opts.instrumen.id,
         guruId: opts.guru.id,
         tenggat,
+        topikPembelajaran: opts.topikPembelajaran || null,
+        kelasFase: opts.kelasFase || null,
+        tanggalObservasi: createdAt,
+        dibuatOlehRole: "kepala_sekolah",
         status: opts.statusPenugasan,
         catatanVerifikasi: opts.catatanVerifikasi || null,
         diverifikasiOleh:
@@ -533,9 +538,13 @@ export async function ensureSeeded(forceReset: boolean = false) {
           rtlTarget: opts.rtl?.target || null,
           rtlTenggat: opts.rtl?.tenggat || null,
           rtlProgres: opts.rtl?.progres || "Belum Dimulai",
-          pengawasNama: opts.rtl ? pengawas.nama : null,
-          pengawasNip: opts.rtl ? pengawas.nip : null,
-          ditinjauPengawasPada: opts.rtl ? new Date() : null,
+          rtlDitetapkanOleh: opts.rtl ? kepsek.nama : null,
+          rtlDitetapkanNip: opts.rtl ? kepsek.nip : null,
+          rtlDitetapkanPada: opts.rtl ? new Date() : null,
+          refleksiPositif: opts.refleksi?.positif || null,
+          refleksiKendala: opts.refleksi?.kendala || null,
+          refleksiAksi: opts.refleksi?.aksi || null,
+          refleksiUpdatedAt: opts.refleksi ? new Date() : null,
           status: "selesai",
           tokenUsage: 580,
           createdAt,
@@ -545,11 +554,13 @@ export async function ensureSeeded(forceReset: boolean = false) {
     }
   }
 
-  // Record 1: Budi Santoso -> Tahap Akhir "tindak_lanjut" (Disahkan Kepsek + Ada RTL Pengawas)
+  // Record 1: Budi Santoso -> Tahap Akhir "tindak_lanjut" (Disahkan Kepsek + RTL Kepsek + Refleksi Guru)
   await seedSupervisiRecord({
     guru: guru1,
     instrumen: instrumen1,
     daysAgo: 10,
+    topikPembelajaran: "Fungsi Linear & Aplikasi Kontekstual Berbasis GeoGebra",
+    kelasFase: "Kelas 5 / Fase C",
     statusPenugasan: "tindak_lanjut",
     catatanVerifikasi:
       "Modul ajar, LKPD berdiferensiasi, dan instrumen asesmen sangat lengkap.",
@@ -591,18 +602,26 @@ export async function ensureSeeded(forceReset: boolean = false) {
       "Manajemen waktu dan transisi antar fase kegiatan sangat terjaga.",
     ],
     saran: [
-      "Dokumentasikan praktik baik ini dalam sesi berbagi Komunitas Belajar (Kombel) guru.",
+      "Dokumentasikan praktik baik ini dalam sesi berbagi Komunitas Belajar (Kombel) sekolah.",
       "Tambahkan instrumen peer-assessment pada akhir presentasi proyek kelompok.",
     ],
     catatanAdmin:
       "Disahkan oleh Kepala Sekolah. Apresiasi atas konsistensi penyusunan perangkat ajar dan inovasi pembelajaran Matematika berbasis GeoGebra.",
     rtl: {
       rekomendasi:
-        "Guru ditunjuk menjadi narasumber diseminasi praktik baik pembelajaran berdiferensiasi & integrasi GeoGebra pada MGMP / Kombel tingkat kecamatan.",
+        "Guru ditunjuk Kepala Sekolah menjadi narasumber diseminasi praktik baik pembelajaran berdiferensiasi & integrasi GeoGebra pada Komunitas Belajar (Kombel) sekolah.",
       target:
-        "Tersusunnya 1 modul ajar model + video praktik baik berdurasi 10 menit di Platform Merdeka Mengajar (PMM).",
+        "Tersusunnya 1 modul ajar model + video praktik baik berdurasi 10 menit untuk dibagikan kepada rekan sejawat.",
       tenggat: "30 Desember 2026",
       progres: "Sedang Berjalan",
+    },
+    refleksi: {
+      positif:
+        "Simulasi GeoGebra dan pembagian LKPD berdiferensiasi membuat siswa aktif berdiskusi dan cepat memahami gradien grafik.",
+      kendala:
+        "Dua kelompok memerlukan pendampingan lebih saat menerjemahkan soal cerita menjadi persamaan linear.",
+      aksi:
+        "Menambahkan kartu bantuan (scaffolding prompt) dan menjadwalkan sesi berbagi praktik baik di Kombel sekolah.",
     },
     sampleAnswers: {
       1: {
@@ -621,7 +640,7 @@ export async function ensureSeeded(forceReset: boolean = false) {
     },
   });
 
-  // Record 2: Siti Aminah -> Tahap "selesai" (Disahkan Kepsek, menunggu RTL Pengawas)
+  // Record 2: Siti Aminah -> Tahap "selesai" (Disahkan Kepsek, siap ditetapkan RTL)
   await seedSupervisiRecord({
     guru: guru2,
     instrumen: instrumen1,
@@ -670,7 +689,7 @@ export async function ensureSeeded(forceReset: boolean = false) {
       "Sediakan bank kosakata pendamping bagi kelompok siswa yang membutuhkan scaffolding.",
     ],
     catatanAdmin:
-      "Laporan telah disahkan Kepala Sekolah dan diteruskan ke Pengawas Sekolah untuk penetapan Rencana Tindak Lanjut (RTL).",
+      "Laporan telah disahkan Kepala Sekolah sebagai dokumen supervisi resmi sekolah.",
     sampleAnswers: {
       1: { nilai: 4, catatan: "Kelas dimulai tertib dengan ice breaking literasi." },
       13: { nilai: 3, catatan: "Asesmen formatif melalui Padlet & tanya jawab lisan." },
@@ -936,7 +955,7 @@ export async function ensureSeeded(forceReset: boolean = false) {
     },
   });
 
-  // 8. Log Aktivitas Awal
+  // 8. Log Aktivitas & Audit Trail Awal
   await prisma.logAktivitas.createMany({
     data: [
       {
@@ -944,32 +963,77 @@ export async function ensureSeeded(forceReset: boolean = false) {
         namaUser: admin.nama,
         role: "admin",
         aksi: "INIT_SIPENA",
+        entitas: "sistem",
+        nilaiBaru: "3 Role (Guru, Kepala Sekolah, Admin IT)",
         detail:
-          "Inisialisasi sistem SIPENA v2 (4 Peran: Guru, Kepala Sekolah, Pengawas Sekolah, Admin Sistem + Bot WhatsApp)",
+          "Inisialisasi sistem SIPENA v2.5 (3 Peran: Guru, Kepala Sekolah, Admin IT + Bot WhatsApp Shiroko)",
       },
       {
         userId: kepsek.id,
         namaUser: kepsek.nama,
         role: "kepala_sekolah",
         aksi: "SAHKAN_LAPORAN_SUPERVISI",
+        entitas: "hasil",
+        nilaiLama: "Status: Dalam Penilaian",
+        nilaiBaru: "Status: Disahkan (Immutable) • REG-SUP/2026/001 & 002",
         detail:
           "Mengesahkan & mengunci permanen laporan supervisi Budi Santoso (REG-SUP/2026/001) dan Siti Aminah (REG-SUP/2026/002)",
       },
       {
-        userId: pengawas.id,
-        namaUser: pengawas.nama,
-        role: "pengawas",
-        aksi: "TETAPKAN_RTL_PENGAWAS",
+        userId: kepsek.id,
+        namaUser: kepsek.nama,
+        role: "kepala_sekolah",
+        aksi: "TETAPKAN_RTL_KEPSEK",
+        entitas: "hasil",
+        nilaiLama: "RTL: Belum Ditetapkan",
+        nilaiBaru: "Progres: Sedang Berjalan",
         detail:
-          "Menetapkan Rencana Tindak Lanjut (RTL) untuk Budi Santoso dengan status progres: Sedang Berjalan",
+          "Kepala Sekolah menetapkan Rencana Tindak Lanjut (RTL) untuk Budi Santoso dengan status progres: Sedang Berjalan",
       },
       {
         userId: kepsek.id,
         namaUser: kepsek.nama,
         role: "kepala_sekolah",
         aksi: "KEMBALIKAN_REVISI",
+        entitas: "perangkat",
+        nilaiLama: "Status: Menunggu Verifikasi",
+        nilaiBaru: "Status: Perlu Revisi",
         detail:
           "Mengembalikan berkas supervisi Dewi Lestari (status: Perlu Revisi) untuk melengkapi rubrik & foto bukti",
+      },
+    ],
+  });
+
+  // 9. Log Integrasi Awal (untuk pengujian ketahanan & retry di panel Admin IT)
+  await prisma.logIntegrasi.createMany({
+    data: [
+      {
+        layanan: "AI Evaluator",
+        event: "AI_CO_EVALUATOR",
+        status: "berhasil",
+        percobaan: 1,
+        ringkasanPayload: "Draf AI Co-Evaluator: Ahmad Fauzi, S.Kom. (84.5)",
+        payloadJSON: JSON.stringify({ guru: guru3.nama, skor: 84.5 }),
+        pesan: "Draf analisis 4 aspek berhasil disusun untuk telaah Kepala Sekolah.",
+      },
+      {
+        layanan: "Bot WA Shiroko",
+        event: "laporan_disahkan_kepsek",
+        status: "gagal",
+        percobaan: 1,
+        ringkasanPayload: "Kirim ringkasan & PDF Siti Aminah (REG-SUP/2026/002)",
+        payloadJSON: JSON.stringify({
+          event: "laporan_disahkan_kepsek",
+          guru: {
+            nama: guru2.nama,
+            nomorWA: guru2.nomorWA,
+            mapel: guru2.mapel,
+          },
+          skorTotal: 86.0,
+          predikat: "Baik",
+          nomorRegistrasi: "REG-SUP/2026/002",
+        }),
+        pesan: "Gateway WhatsApp offline saat sinkronisasi awal (dapat dicoba ulang oleh Admin IT).",
       },
     ],
   });

@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminIT } from "@/lib/auth";
 import { getAllSettingsDecrypted, logActivity } from "@/lib/settings";
 
 export async function POST(req: NextRequest) {
-  const { session, error } = await requireAdmin();
+  const { session, error } = await requireAdminIT();
   if (error) return error;
 
   try {

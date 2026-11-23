@@ -10,7 +10,6 @@ import {
   Loader2,
   Save,
   Send,
-  Sparkles,
   AlertTriangle,
   Clock,
   Lock,
@@ -18,7 +17,6 @@ import {
   ChevronUp,
   FolderCheck,
 } from "lucide-react";
-import { SenseiMascot } from "@/components/SenseiMascot";
 import { WorkflowStepper } from "@/components/WorkflowStepper";
 
 interface PertanyaanItem {
@@ -105,9 +103,7 @@ export default function IsiInstrumenPage() {
   const [loading, setLoading] = useState(true);
   const [savingDraft, setSavingDraft] = useState(false);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
-  const [submittingMode, setSubmittingMode] = useState<"verifikasi" | "ai" | null>(
-    null
-  );
+  const [submittingVerif, setSubmittingVerif] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -247,7 +243,7 @@ export default function IsiInstrumenPage() {
     if (!validateRequired()) return;
     setErrorMsg("");
     setSuccessMsg("");
-    setSubmittingMode("verifikasi");
+    setSubmittingVerif(true);
     try {
       const res = await fetch(`/api/guru/penugasan/${penugasanId}`, {
         method: "POST",
@@ -273,45 +269,19 @@ export default function IsiInstrumenPage() {
         e instanceof Error ? e.message : "Gagal mengirim pengajuan verifikasi."
       );
     } finally {
-      setSubmittingMode(null);
-    }
-  };
-
-  const handleSubmitWithAI = async () => {
-    if (!validateRequired()) return;
-    setErrorMsg("");
-    setSuccessMsg("");
-    setSubmittingMode("ai");
-    try {
-      const res = await fetch(`/api/guru/penugasan/${penugasanId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "submit",
-          answers,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(
-          json.error ||
-            "Gagal menyusun draf analisis AI Co-Evaluator. Anda dapat menekan 'Ajukan Verifikasi Kepala Sekolah' tanpa AI."
-        );
-      }
-      router.push(`/guru/hasil/${penugasanId}`);
-    } catch (e: unknown) {
-      setErrorMsg(
-        e instanceof Error ? e.message : "Gagal menyusun draf AI Co-Evaluator."
-      );
-      setSubmittingMode(null);
+      setSubmittingVerif(false);
     }
   };
 
   if (loading) {
     return (
-      <div className="p-10 text-center space-y-3 bg-white rounded-2xl border border-slate-200">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600 mx-auto" />
-        <p className="text-sm font-bold text-slate-600">
+      <div
+        role="status"
+        aria-live="polite"
+        className="p-10 text-center space-y-3 bg-white rounded-2xl border border-slate-200"
+      >
+        <Loader2 className="w-8 h-8 motion-safe:animate-spin text-blue-700 mx-auto" aria-hidden="true" />
+        <p className="text-sm font-bold text-slate-700">
           Memuat instrumen supervisi akademik...
         </p>
       </div>
@@ -320,7 +290,10 @@ export default function IsiInstrumenPage() {
 
   if (!detail) {
     return (
-      <div className="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+      <div
+        role="alert"
+        className="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm"
+      >
         {errorMsg || "Instrumen tidak ditemukan."}
       </div>
     );
@@ -335,47 +308,25 @@ export default function IsiInstrumenPage() {
 
   return (
     <div className="space-y-5">
-      {/* Overlay AI Co-Evaluator */}
-      {submittingMode === "ai" && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="max-w-md w-full rounded-3xl bg-white p-6 text-center space-y-4 shadow-2xl border border-blue-200">
-            <SenseiMascot size="lg" mood="thinking" className="mx-auto" />
-            <h3 className="font-display font-extrabold text-lg text-slate-900">
-              Menyusun Draf Analisis Asisten AI...
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Asisten AI Supervisi sedang memetakan evaluasi diri, catatan
-              keterlaksanaan, dan kelengkapan perangkat ajar Anda menjadi draf
-              evaluasi awal untuk ditelaah oleh{" "}
-              <strong>Kepala Sekolah</strong>.
-            </p>
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Memproses 4 aspek instrumen...
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Top Breadcrumb & Status */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/guru/isi"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           Kembali ke Daftar Instrumen
         </Link>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center gap-2 text-xs" aria-live="polite">
           {savingDraft ? (
-            <span className="inline-flex items-center gap-1 text-blue-600 font-bold">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <span className="inline-flex items-center gap-1 text-blue-700 font-bold">
+              <Loader2 className="w-3.5 h-3.5 motion-safe:animate-spin" aria-hidden="true" />
               Menyimpan draf...
             </span>
           ) : lastSaved ? (
-            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
-              <CheckCircle2 className="w-3.5 h-3.5" />
+            <span className="inline-flex items-center gap-1 text-emerald-800 font-semibold">
+              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               Draf tersimpan ({lastSaved})
             </span>
           ) : null}
@@ -383,13 +334,13 @@ export default function IsiInstrumenPage() {
       </div>
 
       {/* Header Instrumen + Stepper */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs space-y-4">
+      <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="font-display font-extrabold text-lg sm:text-xl text-slate-900">
               {detail.instrumen.judul}
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               Terisi {filledCount} dari {totalQ} indikator • Skala Rubrik 1–4
               Standar Proses
             </p>
@@ -399,13 +350,13 @@ export default function IsiInstrumenPage() {
               href="/guru/perangkat"
               className={`px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 shrink-0 ${
                 perangkat.statusVerifikasi === "lengkap"
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-900"
                   : perangkat.statusVerifikasi === "perlu_revisi"
-                  ? "bg-rose-50 border-rose-200 text-rose-800"
-                  : "bg-amber-50 border-amber-200 text-amber-800"
+                  ? "bg-rose-50 border-rose-200 text-rose-900"
+                  : "bg-amber-50 border-amber-200 text-amber-900"
               }`}
             >
-              <FolderCheck className="w-3.5 h-3.5" />
+              <FolderCheck className="w-3.5 h-3.5" aria-hidden="true" />
               Perangkat:{" "}
               {perangkat.statusVerifikasi === "lengkap"
                 ? "Lengkap"
@@ -416,9 +367,9 @@ export default function IsiInstrumenPage() {
           ) : (
             <Link
               href="/guru/perangkat"
-              className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+              className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
             >
-              <AlertTriangle className="w-3.5 h-3.5" />
+              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
               Belum Ada Perangkat Ajar
             </Link>
           )}
@@ -431,8 +382,8 @@ export default function IsiInstrumenPage() {
         />
 
         {detail.status === "perlu_revisi" && detail.catatanVerifikasi && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs text-rose-900">
-            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs text-rose-950">
+            <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <strong className="font-bold">
                 Catatan Revisi ({detail.diverifikasiOleh || "Kepala Sekolah"}):
@@ -443,8 +394,8 @@ export default function IsiInstrumenPage() {
         )}
 
         {detail.status === "menunggu_verifikasi" && (
-          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-900">
-            <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-950">
+            <Clock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               Berkas evaluasi diri Anda sedang{" "}
               <strong>Menunggu Verifikasi Kepala Sekolah</strong>. Anda tetap
@@ -455,9 +406,9 @@ export default function IsiInstrumenPage() {
         )}
 
         {isLocked && (
-          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 text-xs text-emerald-900">
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 text-xs text-emerald-950">
             <span className="inline-flex items-center gap-2 font-bold">
-              <Lock className="w-4 h-4 text-emerald-600" />
+              <Lock className="w-4 h-4 text-emerald-700" aria-hidden="true" />
               Laporan ini telah disahkan permanen (Immutable).
             </span>
             <Link
@@ -471,7 +422,11 @@ export default function IsiInstrumenPage() {
       </div>
 
       {/* Navigasi Aspek */}
-      <div className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-label="Pilih aspek instrumen"
+        className="flex flex-wrap gap-2"
+      >
         {aspectGroups.map((g, idx) => {
           const doneInGroup = g.items.filter((q) => answers[q.id]?.nilai?.trim()).length;
           const active = idx === activeAspectIdx;
@@ -479,19 +434,20 @@ export default function IsiInstrumenPage() {
             <button
               key={g.aspek}
               type="button"
+              aria-pressed={active}
               onClick={() => setActiveAspectIdx(idx)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-2 ${
                 active
-                  ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                  ? "bg-blue-700 text-white border-blue-700 shadow-sm"
+                  : "bg-white text-slate-800 border-slate-300 hover:bg-slate-50"
               }`}
             >
               <span>
                 {idx + 1}. {g.aspek}
               </span>
               <span
-                className={`px-1.5 py-0.5 rounded-md text-[10px] ${
-                  active ? "bg-blue-500 text-white" : "bg-slate-100 text-slate-600"
+                className={`px-1.5 py-0.5 rounded-md text-xs ${
+                  active ? "bg-blue-800 text-white" : "bg-slate-100 text-slate-700"
                 }`}
               >
                 {doneInGroup}/{g.items.length}
@@ -502,22 +458,31 @@ export default function IsiInstrumenPage() {
       </div>
 
       {errorMsg && (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm font-medium flex items-center gap-2"
+        >
+          <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0" aria-hidden="true" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div
+          role="status"
+          className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-medium flex items-center gap-2"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {/* Daftar Pertanyaan pada Aspek Aktif */}
       {currentGroup && (
-        <div className="space-y-4">
+        <section className="space-y-4">
+          <h2 className="font-display font-bold text-base text-slate-900">
+            Aspek {activeAspectIdx + 1}: {currentGroup.aspek}
+          </h2>
           {currentGroup.items.map((q) => {
             const entry = answers[q.id] || { nilai: "", catatan: "", buktiUrl: "" };
             let opsi: string[] = [];
@@ -532,11 +497,11 @@ export default function IsiInstrumenPage() {
             return (
               <div
                 key={q.id}
-                className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs space-y-4"
+                className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wider">
+                    <span className="text-xs font-bold text-blue-700 uppercase tracking-wider">
                       Indikator #{q.urutan} • {q.aspek}{" "}
                       {q.wajib ? "• Wajib" : "• Opsional"}
                     </span>
@@ -548,7 +513,10 @@ export default function IsiInstrumenPage() {
 
                 {/* Input sesuai Tipe Pertanyaan */}
                 {q.tipe === "skala" && (
-                  <div className="space-y-2.5">
+                  <fieldset className="space-y-2.5 border-0 p-0 m-0" disabled={isLocked}>
+                    <legend className="visually-hidden">
+                      Skor untuk indikator {q.urutan}: {q.teks}
+                    </legend>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                       {(opsi.length > 0
                         ? opsi
@@ -566,95 +534,137 @@ export default function IsiInstrumenPage() {
                           ? label.split(":").slice(1).join(":").trim()
                           : "";
                         return (
-                          <button
+                          <label
                             key={scoreVal}
-                            type="button"
-                            disabled={isLocked}
-                            onClick={() =>
-                              updateAnswerField(q.id, { nilai: scoreVal })
-                            }
-                            className={`p-3 rounded-xl border text-left transition ${
+                            className={`block p-3 rounded-xl border text-left transition cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 ${
                               selected
-                                ? "bg-blue-600 border-blue-600 text-white shadow-xs"
-                                : "bg-slate-50 border-slate-200 hover:border-blue-300 text-slate-800"
+                                ? "bg-blue-700 border-blue-700 text-white shadow-sm"
+                                : "bg-slate-50 border-slate-300 hover:border-blue-500 text-slate-900"
                             }`}
                           >
+                            <input
+                              type="radio"
+                              name={`q-${q.id}`}
+                              value={scoreVal}
+                              checked={selected}
+                              disabled={isLocked}
+                              required={q.wajib}
+                              onChange={() =>
+                                updateAnswerField(q.id, { nilai: scoreVal })
+                              }
+                              className="visually-hidden"
+                            />
                             <div className="font-display font-bold text-xs sm:text-sm">
                               {shortTitle}
                             </div>
                             {desc && (
                               <div
-                                className={`text-[11px] mt-1 leading-snug ${
-                                  selected ? "text-blue-100" : "text-slate-500"
+                                className={`text-xs mt-1 leading-snug ${
+                                  selected ? "text-blue-50" : "text-slate-600"
                                 }`}
                               >
                                 {desc}
                               </div>
                             )}
-                          </button>
+                          </label>
                         );
                       })}
                     </div>
-                  </div>
+                  </fieldset>
                 )}
 
                 {q.tipe === "ya_tidak" && (
-                  <div className="flex gap-3">
-                    {["Ya, Terlaksana", "Tidak Terlaksana"].map((opt) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        disabled={isLocked}
-                        onClick={() => updateAnswerField(q.id, { nilai: opt })}
-                        className={`px-4 py-2.5 rounded-xl border text-xs font-bold transition ${
-                          entry.nilai === opt
-                            ? "bg-blue-600 border-blue-600 text-white"
-                            : "bg-slate-50 border-slate-200 text-slate-700"
-                        }`}
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
+                  <fieldset className="flex flex-wrap gap-3 border-0 p-0 m-0" disabled={isLocked}>
+                    <legend className="visually-hidden">
+                      Pilihan untuk indikator {q.urutan}: {q.teks}
+                    </legend>
+                    {["Ya, Terlaksana", "Tidak Terlaksana"].map((opt) => {
+                      const selected = entry.nilai === opt;
+                      return (
+                        <label
+                          key={opt}
+                          className={`px-4 py-2.5 rounded-xl border text-xs font-bold transition cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 ${
+                            selected
+                              ? "bg-blue-700 border-blue-700 text-white"
+                              : "bg-slate-50 border-slate-300 hover:border-blue-500 text-slate-800"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name={`q-${q.id}`}
+                            value={opt}
+                            checked={selected}
+                            disabled={isLocked}
+                            required={q.wajib}
+                            onChange={() => updateAnswerField(q.id, { nilai: opt })}
+                            className="visually-hidden"
+                          />
+                          {opt}
+                        </label>
+                      );
+                    })}
+                  </fieldset>
                 )}
 
                 {q.tipe === "pilihan_ganda" && (
-                  <div className="space-y-2">
-                    {opsi.map((opt) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        disabled={isLocked}
-                        onClick={() => updateAnswerField(q.id, { nilai: opt })}
-                        className={`w-full text-left px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition ${
-                          entry.nilai === opt
-                            ? "bg-blue-600 border-blue-600 text-white"
-                            : "bg-slate-50 border-slate-200 text-slate-700"
-                        }`}
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
+                  <fieldset className="space-y-2 border-0 p-0 m-0" disabled={isLocked}>
+                    <legend className="visually-hidden">
+                      Pilihan ganda untuk indikator {q.urutan}: {q.teks}
+                    </legend>
+                    {opsi.map((opt) => {
+                      const selected = entry.nilai === opt;
+                      return (
+                        <label
+                          key={opt}
+                          className={`block w-full text-left px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 ${
+                            selected
+                              ? "bg-blue-700 border-blue-700 text-white"
+                              : "bg-slate-50 border-slate-300 hover:border-blue-500 text-slate-800"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name={`q-${q.id}`}
+                            value={opt}
+                            checked={selected}
+                            disabled={isLocked}
+                            required={q.wajib}
+                            onChange={() => updateAnswerField(q.id, { nilai: opt })}
+                            className="visually-hidden"
+                          />
+                          {opt}
+                        </label>
+                      );
+                    })}
+                  </fieldset>
                 )}
 
                 {(q.tipe === "isian_singkat" || q.tipe === "esai") && (
-                  <textarea
-                    rows={q.tipe === "esai" ? 4 : 2}
-                    disabled={isLocked}
-                    value={entry.nilai}
-                    onChange={(e) =>
-                      updateAnswerField(q.id, { nilai: e.target.value })
-                    }
-                    placeholder="Tuliskan deskripsi keterlaksanaan dan refleksi objektif Anda..."
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+                  <div>
+                    <label htmlFor={`answer-${q.id}`} className="visually-hidden">
+                      Jawaban indikator {q.urutan}: {q.teks}
+                    </label>
+                    <textarea
+                      id={`answer-${q.id}`}
+                      rows={q.tipe === "esai" ? 4 : 2}
+                      disabled={isLocked}
+                      required={q.wajib}
+                      value={entry.nilai}
+                      onChange={(e) =>
+                        updateAnswerField(q.id, { nilai: e.target.value })
+                      }
+                      placeholder="Tuliskan deskripsi keterlaksanaan dan refleksi objektif Anda..."
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                    />
+                  </div>
                 )}
 
                 {/* Drawer Catatan Keterlaksanaan & Link Bukti */}
                 <div className="pt-2 border-t border-slate-100">
                   <button
                     type="button"
+                    aria-expanded={showNotes}
+                    aria-controls={`notes-panel-${q.id}`}
                     onClick={() =>
                       setExpandedNotes((prev) => ({
                         ...prev,
@@ -664,9 +674,9 @@ export default function IsiInstrumenPage() {
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:underline"
                   >
                     {showNotes ? (
-                      <ChevronUp className="w-3.5 h-3.5" />
+                      <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
                     ) : (
-                      <ChevronDown className="w-3.5 h-3.5" />
+                      <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
                     )}
                     {showNotes
                       ? "Tutup Catatan & Tautan Bukti"
@@ -674,12 +684,19 @@ export default function IsiInstrumenPage() {
                   </button>
 
                   {showNotes && (
-                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div
+                      id={`notes-panel-${q.id}`}
+                      className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3"
+                    >
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        <label
+                          htmlFor={`catatan-${q.id}`}
+                          className="block text-xs font-bold text-slate-700 mb-1"
+                        >
                           Catatan Keterlaksanaan / Praktik Nyata
                         </label>
                         <textarea
+                          id={`catatan-${q.id}`}
                           rows={2}
                           disabled={isLocked}
                           value={entry.catatan}
@@ -687,14 +704,18 @@ export default function IsiInstrumenPage() {
                             updateAnswerField(q.id, { catatan: e.target.value })
                           }
                           placeholder="Contoh: Menggunakan media simulasi PhET di kelas VIII-B..."
-                          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        <label
+                          htmlFor={`bukti-${q.id}`}
+                          className="block text-xs font-bold text-slate-700 mb-1"
+                        >
                           Tautan Bukti Pendukung (Drive / Foto / Video)
                         </label>
                         <input
+                          id={`bukti-${q.id}`}
                           type="url"
                           disabled={isLocked}
                           value={entry.buktiUrl}
@@ -702,7 +723,7 @@ export default function IsiInstrumenPage() {
                             updateAnswerField(q.id, { buktiUrl: e.target.value })
                           }
                           placeholder="https://drive.google.com/..."
-                          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                         />
                       </div>
                     </div>
@@ -711,19 +732,19 @@ export default function IsiInstrumenPage() {
               </div>
             );
           })}
-        </div>
+        </section>
       )}
 
       {/* Footer Navigasi & Aksi Submit */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
             disabled={activeAspectIdx === 0}
             onClick={() => setActiveAspectIdx((i) => Math.max(0, i - 1))}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 disabled:opacity-40 inline-flex items-center gap-1"
+            className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 disabled:opacity-40 inline-flex items-center gap-1"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             Aspek Sebelumnya
           </button>
           <button
@@ -734,10 +755,10 @@ export default function IsiInstrumenPage() {
                 Math.min(aspectGroups.length - 1, i + 1)
               )
             }
-            className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 disabled:opacity-40 inline-flex items-center gap-1"
+            className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 disabled:opacity-40 inline-flex items-center gap-1"
           >
             Aspek Berikutnya
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
 
@@ -746,34 +767,24 @@ export default function IsiInstrumenPage() {
             type="button"
             disabled={savingDraft || isLocked}
             onClick={handleSaveDraftManual}
-            className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5"
+            className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold inline-flex items-center gap-1.5"
           >
-            <Save className="w-3.5 h-3.5" />
+            <Save className="w-3.5 h-3.5" aria-hidden="true" />
             Simpan Draf
           </button>
 
           <button
             type="button"
-            disabled={submittingMode !== null || isLocked}
+            disabled={submittingVerif || isLocked}
             onClick={handleSubmitVerifikasi}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+            className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60 shadow-sm"
           >
-            {submittingMode === "verifikasi" ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            {submittingVerif ? (
+              <Loader2 className="w-3.5 h-3.5 motion-safe:animate-spin" aria-hidden="true" />
             ) : (
-              <Send className="w-3.5 h-3.5" />
+              <Send className="w-3.5 h-3.5" aria-hidden="true" />
             )}
             Ajukan Verifikasi Kepala Sekolah
-          </button>
-
-          <button
-            type="button"
-            disabled={submittingMode !== null || isLocked}
-            onClick={handleSubmitWithAI}
-            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm disabled:opacity-60"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Susun Draf AI & Ajukan Penilaian
           </button>
         </div>
       </div>

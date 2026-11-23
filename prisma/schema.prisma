@@ -13,7 +13,7 @@ model User {
   email        String         @unique
   nip          String?
   passwordHash String
-  role         String         @default("guru") // "admin" | "kepala_sekolah" | "pengawas" | "guru"
+  role         String         @default("guru") // "guru" | "kepala_sekolah" | "admin"
   jabatan      String?
   unitKerja    String?        @default("SDN 01 Menteng")
   nomorWA      String?
@@ -63,7 +63,11 @@ model Penugasan {
   instrumenId       String
   guruId            String
   tenggat           DateTime
-  status            String    @default("belum") // "belum" | "draft" | "menunggu_verifikasi" | "perlu_revisi" | "dalam_penilaian" | "selesai" | "tindak_lanjut"
+  topikPembelajaran String?
+  kelasFase         String?
+  tanggalObservasi  DateTime?
+  dibuatOlehRole    String    @default("kepala_sekolah") // "kepala_sekolah" | "guru"
+  status            String    @default("belum") // "belum" | "draft" | "menunggu_verifikasi" | "perlu_revisi" | "dalam_penilaian" | "menunggu_pengesahan" | "selesai" | "tindak_lanjut"
   catatanVerifikasi String?
   diverifikasiOleh  String?
   diverifikasiPada  DateTime?
@@ -107,13 +111,18 @@ model Hasil {
   disahkanNip          String?
   disahkanPada         DateTime?
   nomorRegistrasi      String?
+  alasanBukaKunci      String?
   rtlRekomendasi       String?
   rtlTarget            String?
   rtlTenggat           String?
   rtlProgres           String    @default("Belum Dimulai")
-  pengawasNama         String?
-  pengawasNip          String?
-  ditinjauPengawasPada DateTime?
+  rtlDitetapkanOleh    String?
+  rtlDitetapkanNip     String?
+  rtlDitetapkanPada    DateTime?
+  refleksiPositif      String?
+  refleksiKendala      String?
+  refleksiAksi         String?
+  refleksiUpdatedAt    DateTime?
   status               String    @default("memproses") // "memproses" | "selesai" | "gagal"
   errorMessage         String?
   tokenUsage           Int       @default(0)
@@ -131,15 +140,33 @@ model Pengaturan {
 }
 
 model LogAktivitas {
-  id       String   @id @default(cuid())
-  userId   String?
-  namaUser String?
-  role     String?
-  aksi     String
-  detail   String
-  waktu    DateTime @default(now())
+  id        String   @id @default(cuid())
+  userId    String?
+  namaUser  String?
+  role      String?
+  aksi      String
+  entitas   String?
+  entitasId String?
+  nilaiLama String?
+  nilaiBaru String?
+  detail    String
+  waktu     DateTime @default(now())
 
-  user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model LogIntegrasi {
+  id               String   @id @default(cuid())
+  layanan          String   // "AI Evaluator" | "Bot WA Shiroko"
+  event            String
+  referensiId      String?
+  status           String   // "berhasil" | "gagal"
+  percobaan        Int      @default(1)
+  ringkasanPayload String
+  payloadJSON      String   @default("{}")
+  pesan            String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }
 
 model PerangkatSupervisi {

@@ -2,20 +2,28 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-export const COOKIE_NAME = "sensei_session";
+export const IS_SECURE_COOKIE =
+  process.env.NODE_ENV === "production" &&
+  process.env.COOKIE_SECURE !== "false";
 
-export type UserRole = "admin" | "kepala_sekolah" | "pengawas" | "guru";
+export const COOKIE_NAME = IS_SECURE_COOKIE
+  ? "__Host-sensei_session"
+  : "sensei_session";
 
-export const SUPERVISOR_ROLES: UserRole[] = [
-  "admin",
-  "kepala_sekolah",
-  "pengawas",
-];
+export const SESSION_COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: IS_SECURE_COOKIE,
+  path: "/",
+  maxAge: 60 * 60 * 24 * 7,
+};
 
-export function isSupervisorRole(role?: string | null): boolean {
-  return (
-    role === "admin" || role === "kepala_sekolah" || role === "pengawas"
-  );
+export type UserRole = "guru" | "kepala_sekolah" | "admin";
+
+export function getDashboardPathByRole(role?: string | null): string {
+  if (role === "kepala_sekolah") return "/kepsek";
+  if (role === "admin") return "/admin";
+  return "/guru";
 }
 
 export interface SessionPayload {
@@ -48,7 +56,6 @@ export async function verifyToken(token: string): Promise<SessionPayload | null>
       typeof payload.nama === "string" &&
       (payload.role === "admin" ||
         payload.role === "kepala_sekolah" ||
-        payload.role === "pengawas" ||
         payload.role === "guru")
     ) {
       return {
@@ -75,7 +82,7 @@ export async function getSession(): Promise<SessionPayload | null> {
   }
 }
 
-export async function requireAdmin(): Promise<
+export async function requireKepsek(): Promise<
   | { session: SessionPayload; error?: undefined }
   | { session?: undefined; error: NextResponse }
 > {
@@ -88,12 +95,39 @@ export async function requireAdmin(): Promise<
       ),
     };
   }
-  if (!isSupervisorRole(session.role)) {
+  if (session.role !== "kepala_sekolah") {
     return {
       error: NextResponse.json(
         {
           error:
-            "Akses ditolak (403): Endpoint ini khusus untuk Kepala Sekolah, Pengawas Sekolah, atau Admin.",
+            "Akses ditolak (403): Endpoint ini khusus untuk Kepala Sekolah / Supervisor.",
+        },
+        { status: 403 }
+      ),
+    };
+  }
+  return { session };
+}
+
+export async function requireAdminIT(): Promise<
+  | { session: SessionPayload; error?: undefined }
+  | { session?: undefined; error: NextResponse }
+> {
+  const session = await getSession();
+  if (!session) {
+    return {
+      error: NextResponse.json(
+        { error: "Sesi berakhir atau belum login. Silakan login kembali." },
+        { status: 401 }
+      ),
+    };
+  }
+  if (session.role !== "admin") {
+    return {
+      error: NextResponse.json(
+        {
+          error:
+            "Akses ditolak (403): Endpoint ini khusus untuk Administrator IT sistem.",
         },
         { status: 403 }
       ),

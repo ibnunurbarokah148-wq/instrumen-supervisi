@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminIT } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { generateQuestionsWithAI } from "@/lib/ai-evaluator";
 import { logActivity } from "@/lib/settings";
@@ -25,7 +25,7 @@ const CreateInstrumenSchema = z.object({
 });
 
 export async function GET() {
-  const { error } = await requireAdmin();
+  const { error } = await requireAdminIT();
   if (error) return error;
 
   await ensureSeeded(false);
@@ -44,7 +44,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const { session, error } = await requireAdmin();
+  const { session, error } = await requireAdminIT();
   if (error) return error;
 
   try {
@@ -103,6 +103,9 @@ export async function POST(req: NextRequest) {
       namaUser: session.nama,
       role: "admin",
       aksi: "BUAT_INSTRUMEN",
+      entitas: "instrumen",
+      entitasId: created.id,
+      nilaiBaru: `${judul} (v1, ${pertanyaan.length} indikator)`,
       detail: `Membuat instrumen baru "${judul}" (${pertanyaan.length} pertanyaan)`,
     });
 

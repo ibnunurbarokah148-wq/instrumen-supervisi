@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminIT } from "@/lib/auth";
 import {
   getAllSettingsMaskedForAdmin,
   logActivity,
@@ -7,7 +7,7 @@ import {
 } from "@/lib/settings";
 
 export async function GET() {
-  const { error } = await requireAdmin();
+  const { error } = await requireAdminIT();
   if (error) return error;
 
   // Sesuai PRD 5.2: semua key rahasia tidak pernah dikembalikan utuh lewat API (hanya masked)
@@ -16,7 +16,7 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
-  const { session, error } = await requireAdmin();
+  const { session, error } = await requireAdminIT();
   if (error) return error;
 
   try {

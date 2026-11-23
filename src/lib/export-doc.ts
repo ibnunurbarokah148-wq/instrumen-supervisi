@@ -43,8 +43,8 @@ export interface ExportHasilData {
   rtlTarget?: string | null;
   rtlTenggat?: string | null;
   rtlProgres?: string | null;
-  pengawasNama?: string | null;
-  pengawasNip?: string | null;
+  rtlDitetapkanOleh?: string | null;
+  rtlDitetapkanNip?: string | null;
 }
 
 export interface DokumenTemplateConfig {
@@ -58,9 +58,6 @@ export interface DokumenTemplateConfig {
   namaSupervisor: string;
   nipSupervisor: string;
   jabatanSupervisor: string;
-  namaPengawas: string;
-  nipPengawas: string;
-  jabatanPengawas: string;
   isiTemplate: string;
 }
 
@@ -85,9 +82,6 @@ export function parseTemplateConfig(rawJson?: string): DokumenTemplateConfig {
       nipSupervisor: parsed.nipSupervisor || "19720415 199802 2 001",
       jabatanSupervisor:
         parsed.jabatanSupervisor || "Kepala Sekolah / Supervisor Akademik",
-      namaPengawas: parsed.namaPengawas || "Drs. H. Bambang Sudibyo, M.Pd.",
-      nipPengawas: parsed.nipPengawas || "19680512 199303 1 004",
-      jabatanPengawas: parsed.jabatanPengawas || "Pengawas Sekolah Pembina",
       isiTemplate: parsed.isiTemplate || "",
     };
   } catch {
@@ -332,7 +326,7 @@ export function generatePdfBuffer(
     curY += catLines.length * 4.2 + 4;
   }
 
-  // 5. Rencana Tindak Lanjut (RTL) Pengawas Sekolah
+  // 5. Rencana Tindak Lanjut (RTL) & Pembinaan Kepala Sekolah
   if (curY > 218) {
     doc.addPage();
     curY = 18;
@@ -341,7 +335,7 @@ export function generatePdfBuffer(
   doc.setFontSize(9.5);
   doc.setTextColor(15, 23, 42);
   doc.text(
-    "5. Rencana Tindak Lanjut (RTL) & Peninjauan Pengawas Sekolah",
+    "5. Rencana Tindak Lanjut (RTL) & Pembinaan Kepala Sekolah",
     15,
     curY
   );
@@ -357,9 +351,9 @@ export function generatePdfBuffer(
     },
     body: [
       [
-        "Rekomendasi Pengawas",
+        "Rekomendasi Pembinaan",
         data.rtlRekomendasi ||
-          "Menunggu peninjauan & penetapan RTL oleh Pengawas Sekolah Pembina.",
+          "Belum ditetapkan rekomendasi RTL khusus untuk laporan ini.",
       ],
       ["Target Peningkatan Mutu", data.rtlTarget || "-"],
       [
@@ -371,10 +365,12 @@ export function generatePdfBuffer(
           : `Status Progres: ${data.rtlProgres || "Belum Dimulai"}`,
       ],
       [
-        "Pengawas Pembina",
-        data.pengawasNama
-          ? `${data.pengawasNama} (NIP. ${data.pengawasNip || tpl.nipPengawas})`
-          : `${tpl.namaPengawas} (NIP. ${tpl.nipPengawas})`,
+        "Ditetapkan Oleh",
+        data.rtlDitetapkanOleh
+          ? `${data.rtlDitetapkanOleh} (NIP. ${
+              data.rtlDitetapkanNip || tpl.nipSupervisor
+            })`
+          : `${tpl.namaSupervisor} (NIP. ${tpl.nipSupervisor})`,
       ],
     ],
   });
@@ -382,7 +378,7 @@ export function generatePdfBuffer(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   curY = (doc as any).lastAutoTable.finalY + 8;
 
-  // 6. Blok Tanda Tangan Resmi 3 Pihak
+  // 6. Blok Tanda Tangan Resmi 2 Pihak (Guru & Kepala Sekolah)
   if (curY > 240) {
     doc.addPage();
     curY = 22;
@@ -392,29 +388,23 @@ export function generatePdfBuffer(
   doc.setFontSize(8.5);
   doc.setTextColor(15, 23, 42);
 
-  // Kolom 1: Guru yang Disupervisi
-  doc.text("Mengetahui / Yang Disupervisi,", 16, curY);
-  doc.text("Guru Mata Pelajaran / Kelas,", 16, curY + 4.2);
+  // Kolom Kiri: Guru yang Disupervisi
+  doc.text("Mengetahui / Yang Disupervisi,", 22, curY);
+  doc.text("Guru Mata Pelajaran / Kelas,", 22, curY + 4.2);
 
-  // Kolom 2: Pengawas Sekolah Pembina
-  doc.text("Mengetahui & Membina,", 78, curY);
-  doc.text(tpl.jabatanPengawas, 78, curY + 4.2);
-
-  // Kolom 3: Kepala Sekolah
-  doc.text(`${tpl.kotaTandaTangan}, ${data.tanggalEvaluasi}`, 138, curY);
-  doc.text(tpl.jabatanSupervisor, 138, curY + 4.2);
+  // Kolom Kanan: Kepala Sekolah / Supervisor
+  doc.text(`${tpl.kotaTandaTangan}, ${data.tanggalEvaluasi}`, 130, curY);
+  doc.text(tpl.jabatanSupervisor, 130, curY + 4.2);
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
-  doc.text(data.namaGuru, 16, curY + 23);
-  doc.text(data.pengawasNama || tpl.namaPengawas, 78, curY + 23);
-  doc.text(data.disahkanOleh || tpl.namaSupervisor, 138, curY + 23);
+  doc.text(data.namaGuru, 22, curY + 23);
+  doc.text(data.disahkanOleh || tpl.namaSupervisor, 130, curY + 23);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
-  doc.text(`NIP. ${data.nipGuru || "-"}`, 16, curY + 27);
-  doc.text(`NIP. ${data.pengawasNip || tpl.nipPengawas}`, 78, curY + 27);
-  doc.text(`NIP. ${data.disahkanNip || tpl.nipSupervisor}`, 138, curY + 27);
+  doc.text(`NIP. ${data.nipGuru || "-"}`, 22, curY + 27);
+  doc.text(`NIP. ${data.disahkanNip || tpl.nipSupervisor}`, 130, curY + 27);
 
   // Footer Verifikasi Digital
   doc.setFontSize(7);
@@ -803,7 +793,7 @@ export async function generateWordBuffer(
             spacing: { before: 200, after: 80 },
             children: [
               new TextRun({
-                text: "6. Rencana Tindak Lanjut (RTL) Pengawas Sekolah",
+                text: "6. Rencana Tindak Lanjut (RTL) & Pembinaan Kepala Sekolah",
                 bold: true,
                 size: 22,
               }),
@@ -821,7 +811,7 @@ export async function generateWordBuffer(
                       new Paragraph({
                         children: [
                           new TextRun({
-                            text: "Rekomendasi Pengawas",
+                            text: "Rekomendasi Kepala Sekolah",
                             bold: true,
                           }),
                         ],
@@ -834,7 +824,7 @@ export async function generateWordBuffer(
                       new Paragraph({
                         text:
                           data.rtlRekomendasi ||
-                          "Menunggu penetapan RTL oleh Pengawas Sekolah.",
+                          "Belum ditetapkan rekomendasi RTL khusus.",
                       }),
                     ],
                   }),
@@ -886,7 +876,7 @@ export async function generateWordBuffer(
             ],
           }),
           new Paragraph({ spacing: { before: 320 }, text: "" }),
-          // Blok Tanda Tangan 3 Pihak
+          // Blok Tanda Tangan 2 Pihak (Guru & Kepala Sekolah)
           new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             rows: [
@@ -894,11 +884,12 @@ export async function generateWordBuffer(
                 children: [
                   new TableCell({
                     borders: signatureNoBorder,
-                    width: { size: 33, type: WidthType.PERCENTAGE },
+                    width: { size: 50, type: WidthType.PERCENTAGE },
                     children: [
-                      new Paragraph({ text: "Guru yang Disupervisi," }),
+                      new Paragraph({ text: "Mengetahui / Yang Disupervisi," }),
+                      new Paragraph({ text: "Guru Mata Pelajaran / Kelas," }),
                       new Paragraph({
-                        spacing: { before: 500 },
+                        spacing: { before: 420 },
                         children: [
                           new TextRun({ text: data.namaGuru, bold: true }),
                         ],
@@ -910,33 +901,14 @@ export async function generateWordBuffer(
                   }),
                   new TableCell({
                     borders: signatureNoBorder,
-                    width: { size: 33, type: WidthType.PERCENTAGE },
-                    children: [
-                      new Paragraph({ text: tpl.jabatanPengawas }),
-                      new Paragraph({
-                        spacing: { before: 500 },
-                        children: [
-                          new TextRun({
-                            text: data.pengawasNama || tpl.namaPengawas,
-                            bold: true,
-                          }),
-                        ],
-                      }),
-                      new Paragraph({
-                        text: `NIP. ${data.pengawasNip || tpl.nipPengawas}`,
-                      }),
-                    ],
-                  }),
-                  new TableCell({
-                    borders: signatureNoBorder,
-                    width: { size: 34, type: WidthType.PERCENTAGE },
+                    width: { size: 50, type: WidthType.PERCENTAGE },
                     children: [
                       new Paragraph({
                         text: `${tpl.kotaTandaTangan}, ${data.tanggalEvaluasi}`,
                       }),
                       new Paragraph({ text: tpl.jabatanSupervisor }),
                       new Paragraph({
-                        spacing: { before: 340 },
+                        spacing: { before: 420 },
                         children: [
                           new TextRun({
                             text: data.disahkanOleh || tpl.namaSupervisor,

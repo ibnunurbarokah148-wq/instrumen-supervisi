@@ -1,118 +1,81 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { stat } from "node:fs/promises";
+import path from "node:path";
+import { requireAdminIT } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getAllSettingsDecrypted, logActivity } from "@/lib/settings";
+import { getAllSettingsDecrypted } from "@/lib/settings";
 import { ensureSeeded } from "@/lib/seed-data";
 
 export async function GET() {
-  const { error } = await requireAdmin();
+  const { error } = await requireAdminIT();
   if (error) return error;
 
   await ensureSeeded(false);
 
-  const [totalGuru, penugasanAll, hasilList, settings, recentLogs] =
-    await Promise.all([
-      prisma.user.count({ where: { role: "guru" } }),
-      prisma.penugasan.findMany({
-        select: { id: true, status: true },
-      }),
-      prisma.hasil.findMany({
-        where: { status: "selesai" },
-        include: {
-          penugasan: {
-            include: {
-              guru: { select: { nama: true, mapel: true } },
-              instrumen: { select: { judul: true } },
-            },
-          },
-        },
-        orderBy: { createdAt: "asc" },
-      }),
-      getAllSettingsDecrypted(),
-      prisma.logAktivitas.findMany({
-        orderBy: { waktu: "desc" },
-        take: 8,
-      }),
-    ]);
+  const [
+    guruCount,
+    kepsekCount,
+    adminCount,
+    aktifCount,
+    instrumenCount,
+    penugasanCount,
+    hasilCount,
+    perangkatCount,
+    failedIntegrationsCount,
+    totalIntegrationsCount,
+    settings,
+    recentLogs,
+    recentIntegrations,
+  ] = await Promise.all([
+    prisma.user.count({ where: { role: "guru" } }),
+    prisma.user.count({ where: { role: "kepala_sekolah" } }),
+    prisma.user.count({ where: { role: "admin" } }),
+    prisma.user.count({ where: { aktif: true } }),
+    prisma.instrumen.count(),
+    prisma.penugasan.count(),
+    prisma.hasil.count(),
+    prisma.perangkatSupervisi.count(),
+    prisma.logIntegrasi.count({ where: { status: "gagal" } }),
+    prisma.logIntegrasi.count(),
+    getAllSettingsDecrypted(),
+    prisma.logAktivitas.findMany({
+      orderBy: { waktu: "desc" },
+      take: 8,
+    }),
+    prisma.logIntegrasi.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 6,
+    }),
+  ]);
 
-  const totalSupervisi = hasilList.length;
-  const totalDisahkan = hasilList.filter((h) => h.disahkan).length;
-  const totalTindakLanjut = hasilList.filter((h) => Boolean(h.rtlRekomendasi)).length;
+  let dbConnected = false;
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    dbConnected = true;
+  } catch {
+    dbConnected = false;
+  }
 
-  const pipeline = {
-    belum: penugasanAll.filter(
-      (p) => p.status === "belum" || p.status === "draft"
-    ).length,
-    menungguVerifikasi: penugasanAll.filter(
-      (p) => p.status === "menunggu_verifikasi"
-    ).length,
-    perluRevisi: penugasanAll.filter((p) => p.status === "perlu_revisi").length,
-    dalamPenilaian: penugasanAll.filter((p) => p.status === "dalam_penilaian")
-      .length,
-    disahkanKepsek: penugasanAll.filter((p) => p.status === "selesai").length,
-    tindakLanjut: penugasanAll.filter((p) => p.status === "tindak_lanjut")
-      .length,
+  let dbSizeKB = 0;
+  try {
+    const dbPath = path.join(process.cwd(), "prisma", "dev.db");
+    const info = await stat(dbPath);
+    dbSizeKB = Math.round(info.size / 1024);
+  } catch {
+    dbSizeKB = 0;
+  }
+
+  const mem = process.memoryUsage();
+  const server = {
+    nodeVersion: process.version,
+    platform: process.platform,
+    uptimeSec: Math.round(process.uptime()),
+    memoryRssMB: Math.round(mem.rss / (1024 * 1024)),
+    heapUsedMB: Math.round(mem.heapUsed / (1024 * 1024)),
+    dbConnected,
+    dbSizeKB,
+    envMode: process.env.NODE_ENV || "development",
   };
-
-  const rataRataSkor =
-    totalSupervisi > 0
-      ? Number(
-          (
-            hasilList.reduce((acc, h) => acc + h.skorTotal, 0) / totalSupervisi
-          ).toFixed(1)
-        )
-      : 0;
-
-  // Rata-rata skor per aspek untuk Grafik Radar
-  const aspectTotals = new Map<string, { sum: number; count: number }>();
-  for (const h of hasilList) {
-    try {
-      const parsed: { aspek: string; skor: number }[] = JSON.parse(
-        h.skorPerAspekJSON || "[]"
-      );
-      for (const item of parsed) {
-        const cur = aspectTotals.get(item.aspek) || { sum: 0, count: 0 };
-        cur.sum += Number(item.skor) || 0;
-        cur.count += 1;
-        aspectTotals.set(item.aspek, cur);
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  const radarAspek = Array.from(aspectTotals.entries()).map(([aspek, d]) => ({
-    aspek,
-    rataRata: d.count > 0 ? Math.round(d.sum / d.count) : 0,
-    target: 85,
-  }));
-
-  // Tren Supervisi per Minggu (4 minggu terakhir)
-  const now = Date.now();
-  const weeklyBuckets = [
-    { minggu: "Minggu -3", jumlah: 0, sumSkor: 0 },
-    { minggu: "Minggu -2", jumlah: 0, sumSkor: 0 },
-    { minggu: "Minggu Lalu", jumlah: 0, sumSkor: 0 },
-    { minggu: "Minggu Ini", jumlah: 0, sumSkor: 0 },
-  ];
-
-  for (const h of hasilList) {
-    const diffDays = Math.floor(
-      (now - new Date(h.createdAt).getTime()) / (1000 * 60 * 60 * 24)
-    );
-    let idx = 3;
-    if (diffDays > 21) idx = 0;
-    else if (diffDays > 14) idx = 1;
-    else if (diffDays > 7) idx = 2;
-    weeklyBuckets[idx].jumlah += 1;
-    weeklyBuckets[idx].sumSkor += h.skorTotal;
-  }
-
-  const trenMingguan = weeklyBuckets.map((b) => ({
-    minggu: b.minggu,
-    jumlahSupervisi: b.jumlah,
-    rataSkor: b.jumlah > 0 ? Math.round(b.sumSkor / b.jumlah) : 0,
-  }));
 
   const statusKoneksi = {
     openai: {
@@ -134,38 +97,24 @@ export async function GET() {
   };
 
   return NextResponse.json({
-    stats: {
-      totalGuru,
-      totalSupervisi,
-      rataRataSkor,
-      totalDisahkan,
-      totalTindakLanjut,
+    server,
+    users: {
+      guru: guruCount,
+      kepala_sekolah: kepsekCount,
+      admin: adminCount,
+      total: guruCount + kepsekCount + adminCount,
+      aktif: aktifCount,
     },
-    pipeline,
+    entitas: {
+      instrumen: instrumenCount,
+      penugasan: penugasanCount,
+      hasil: hasilCount,
+      perangkat: perangkatCount,
+      totalIntegrasi: totalIntegrationsCount,
+      integrasiGagal: failedIntegrationsCount,
+    },
     statusKoneksi,
-    radarAspek,
-    trenMingguan,
-    recentHasil: [...hasilList].reverse().slice(0, 5),
     recentLogs,
-  });
-}
-
-// POST untuk memuat ulang data demo saat presentasi
-export async function POST() {
-  const { session, error } = await requireAdmin();
-  if (error) return error;
-
-  await ensureSeeded(true);
-  await logActivity({
-    userId: session.userId,
-    namaUser: session.nama,
-    role: session.role,
-    aksi: "RESET_DATA_DEMO",
-    detail: "Memuat ulang seluruh data demo SIPENA 4-Role",
-  });
-
-  return NextResponse.json({
-    success: true,
-    message: "Data contoh (Demo SIPENA) berhasil dimuat ulang!",
+    recentIntegrations,
   });
 }

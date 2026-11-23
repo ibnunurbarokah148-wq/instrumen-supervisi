@@ -5,12 +5,11 @@ import { useRouter } from "next/navigation";
 import {
   GraduationCap,
   ShieldCheck,
-  Eye,
   Settings,
   Repeat,
 } from "lucide-react";
 
-type RoleKey = "guru" | "kepala_sekolah" | "pengawas" | "admin";
+type RoleKey = "guru" | "kepala_sekolah" | "admin";
 
 const ROLES: {
   key: RoleKey;
@@ -25,13 +24,7 @@ const ROLES: {
     short: "Kepsek",
     icon: ShieldCheck,
   },
-  {
-    key: "pengawas",
-    label: "Pengawas Sekolah",
-    short: "Pengawas",
-    icon: Eye,
-  },
-  { key: "admin", label: "Admin Sistem", short: "Admin", icon: Settings },
+  { key: "admin", label: "Admin IT", short: "Admin IT", icon: Settings },
 ];
 
 export function RoleSwitcher({
@@ -43,6 +36,10 @@ export function RoleSwitcher({
 }) {
   const router = useRouter();
   const [switching, setSwitching] = useState<string | null>(null);
+
+  if (process.env.NEXT_PUBLIC_HIDE_DEMO_SWITCHER === "true") {
+    return null;
+  }
 
   const handleSwitch = async (role: RoleKey) => {
     setSwitching(role);
@@ -64,15 +61,16 @@ export function RoleSwitcher({
 
   return (
     <div
-      className={`inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border text-[11px] font-bold ${
+      role="group"
+      aria-label="Peralihan cepat peran demo"
+      className={`inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border text-xs font-bold ${
         dark
-          ? "bg-slate-800/90 border-slate-700 text-slate-300"
-          : "bg-slate-100 border-slate-200 text-slate-600"
+          ? "bg-slate-800/90 border-slate-700 text-slate-200"
+          : "bg-slate-100 border-slate-300 text-slate-700"
       }`}
-      title="Peralihan Cepat 4 Peran (Mode Presentasi & Demo SIPENA)"
     >
-      <span className="hidden xl:inline-flex items-center gap-1 px-2 text-[10px] uppercase tracking-wider opacity-75">
-        <Repeat className="w-3 h-3" />
+      <span className="hidden xl:inline-flex items-center gap-1 px-2 text-xs uppercase tracking-wider opacity-85">
+        <Repeat className="w-3.5 h-3.5" aria-hidden="true" />
         Demo Peran:
       </span>
       {ROLES.map((r) => {
@@ -83,17 +81,19 @@ export function RoleSwitcher({
           <button
             key={r.key}
             type="button"
+            aria-pressed={active}
+            aria-label={`Masuk sebagai ${r.label}`}
             disabled={switching !== null}
             onClick={() => handleSwitch(r.key)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg transition ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition ${
               active
-                ? "bg-blue-600 text-white shadow-xs"
+                ? "bg-blue-700 text-white shadow-sm"
                 : dark
-                ? "hover:bg-slate-700 text-slate-300"
-                : "hover:bg-white text-slate-600 hover:text-slate-900"
+                ? "hover:bg-slate-700 text-slate-200"
+                : "hover:bg-white text-slate-700 hover:text-slate-900"
             } disabled:opacity-60`}
           >
-            <Icon className="w-3 h-3" />
+            <Icon className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{isBusy ? "..." : r.short}</span>
           </button>
         );

@@ -3,549 +3,314 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  ServerCog,
+  Database,
   Users,
-  ClipboardCheck,
-  Award,
-  RefreshCw,
-  CheckCircle2,
-  ArrowUpRight,
-  Radio,
-  ShieldCheck,
-  Target,
-  Clock,
+  Cpu,
+  MessageSquare,
   AlertTriangle,
-  Lock,
+  CheckCircle2,
+  Loader2,
+  ArrowRight,
+  ShieldAlert,
+  KeyRound,
 } from "lucide-react";
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  RadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  Radar,
-  Legend,
-} from "recharts";
 
-interface DashboardData {
-  stats: {
-    totalGuru: number;
-    totalSupervisi: number;
-    rataRataSkor: number;
-    totalDisahkan: number;
-    totalTindakLanjut: number;
+interface AdminDashboardData {
+  server: {
+    nodeVersion: string;
+    platform: string;
+    uptimeSec: number;
+    memoryRssMB: number;
+    heapUsedMB: number;
+    dbConnected: boolean;
+    dbSizeKB: number;
+    envMode: string;
   };
-  pipeline: {
-    belum: number;
-    menungguVerifikasi: number;
-    perluRevisi: number;
-    dalamPenilaian: number;
-    disahkanKepsek: number;
-    tindakLanjut: number;
+  users: {
+    guru: number;
+    kepala_sekolah: number;
+    admin: number;
+    total: number;
+    aktif: number;
+  };
+  entitas: {
+    instrumen: number;
+    penugasan: number;
+    hasil: number;
+    perangkat: number;
+    totalIntegrasi: number;
+    integrasiGagal: number;
   };
   statusKoneksi: {
     openai: { configured: boolean; baseUrl: string; model: string; label: string };
     shiroko: { enabled: boolean; url: string; label: string };
   };
-  radarAspek: { aspek: string; rataRata: number; target: number }[];
-  trenMingguan: { minggu: string; jumlahSupervisi: number; rataSkor: number }[];
-  recentHasil: {
+  recentLogs: Array<{
     id: string;
-    skorTotal: number;
-    predikat: string;
-    disahkan: boolean;
-    nomorRegistrasi?: string | null;
-    createdAt: string;
-    penugasan: {
-      guru: { nama: string; mapel: string };
-      instrumen: { judul: string };
-    };
-  }[];
-  recentLogs: {
-    id: string;
-    namaUser: string;
-    role: string;
     aksi: string;
+    namaUser: string | null;
+    role: string | null;
+    entitas?: string | null;
     detail: string;
     waktu: string;
-  }[];
+  }>;
+  recentIntegrations: Array<{
+    id: string;
+    layanan: string;
+    event: string;
+    status: string;
+    percobaan: number;
+    pesan: string;
+    createdAt: string;
+  }>;
 }
 
-export default function AdminBerandaPage() {
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [resetting, setResetting] = useState(false);
-  const [toast, setToast] = useState("");
+function formatUptime(sec: number): string {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (h > 0) return `${h}j ${m}m ${s}d`;
+  if (m > 0) return `${m}m ${s}d`;
+  return `${s} detik`;
+}
 
-  const fetchDashboard = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/admin/dashboard");
-      if (res.ok) {
-        const json = await res.json();
-        setData(json);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+export default function AdminDashboardPage() {
+  const [data, setData] = useState<AdminDashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    fetchDashboard();
+    fetch("/api/admin/dashboard")
+      .then(async (r) => {
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Gagal memuat status server.");
+        return d;
+      })
+      .then(setData)
+      .catch((e) => setError(e instanceof Error ? e.message : "Gagal memuat data."))
+      .finally(() => setLoading(false));
   }, []);
 
-  const handleResetDemo = async () => {
-    if (
-      !window.confirm(
-        "Muat ulang data contoh (Demo Mode SIPENA)? Ini akan mengembalikan data 4 peran, perangkat ajar, instrumen, hasil disahkan, dan RTL Pengawas untuk keperluan presentasi."
-      )
-    )
-      return;
-    setResetting(true);
-    try {
-      const res = await fetch("/api/admin/dashboard", { method: "POST" });
-      const json = await res.json();
-      if (res.ok) {
-        setToast(json.message || "Data demo SIPENA berhasil dimuat ulang!");
-        await fetchDashboard();
-        setTimeout(() => setToast(""), 4500);
-      }
-    } finally {
-      setResetting(false);
-    }
-  };
-
-  if (loading || !data) {
+  if (loading) {
     return (
-      <div className="p-12 text-center">
-        <RefreshCw className="w-8 h-8 text-blue-600 animate-spin mx-auto mb-3" />
-        <p className="text-sm font-semibold text-slate-600">
-          Memuat Dasbor Eksekutif SIPENA...
-        </p>
+      <div className="p-10 text-center rounded-3xl bg-white border border-slate-200 space-y-3" role="status">
+        <Loader2 className="w-8 h-8 motion-safe:animate-spin text-blue-700 mx-auto" aria-hidden="true" />
+        <p className="text-sm font-bold text-slate-700">Memeriksa kesehatan server &amp; basis data...</p>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div role="alert" className="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">
+        {error || "Data konsol sistem tidak tersedia."}
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {toast && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold flex items-center gap-2 shadow-sm">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-          {toast}
+      <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-6 shadow-md">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-100 text-xs font-bold">
+              <ServerCog className="w-3.5 h-3.5" aria-hidden="true" />
+              Infrastruktur, Akun &amp; Pemeliharaan SIPENA
+            </span>
+            <h2 className="font-display font-extrabold text-xl sm:text-2xl mt-1.5">
+              Konsol Monitoring Server &amp; Tata Kelola Admin IT
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-200 mt-1 max-w-2xl">
+              Kelola kesehatan server, basis data SQLite, akun 3 peran resmi, master template instrumen, serta konektivitas API AI Co-Evaluator &amp; Bot WhatsApp.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Link
+              href="/admin/users"
+              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <Users className="w-4 h-4 text-sky-300" aria-hidden="true" />
+              Akun Pengguna ({data.users.total})
+            </Link>
+            <Link
+              href="/admin/database"
+              className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
+            >
+              <Database className="w-4 h-4" aria-hidden="true" />
+              Database &amp; Integrasi
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {data.entitas.integrasiGagal > 0 && (
+        <div role="alert" className="p-4 rounded-2xl bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-950">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-bold text-sm">
+                Terdeteksi {data.entitas.integrasiGagal} Log Integrasi Gagal
+              </p>
+              <p>
+                Beberapa pengiriman webhook Bot WA atau pemanggilan AI perlu diperiksa dan dicoba ulang (Retry).
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/admin/database"
+            className="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold shrink-0"
+          >
+            Tinjau &amp; Retry Sekarang
+          </Link>
         </div>
       )}
 
-      {/* Banner Eksekutif */}
-      <div className="rounded-3xl bg-linear-to-r from-slate-900 via-blue-950 to-slate-900 text-white p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-bold">
-            <ShieldCheck className="w-3.5 h-3.5 text-sky-300" />
-            Panel Kendali Supervisi SIPENA
-          </span>
-          <h3 className="font-display font-bold text-xl mt-1">
-            Ringkasan Eksekutif Supervisi & Evaluasi Akademik
-          </h3>
-          <p className="text-xs text-slate-300 mt-0.5">
-            Pantau alur supervisi guru (verifikasi berkas, AI Co-Evaluator,
-            pengesahan Kepala Sekolah, RTL Pengawas) serta kesiapan Bot
-            WhatsApp dalam satu layar.
+      {/* Runtime & DB Cards */}
+      <section aria-label="Status runtime server dan database" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-1">
+          <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-600">
+            <span>Basis Data SQLite</span>
+            <Database className="w-4 h-4 text-blue-700" aria-hidden="true" />
+          </div>
+          <div className="flex items-center gap-2 pt-1">
+            {data.server.dbConnected ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                Terhubung
+              </span>
+            ) : (
+              <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">Terputus</span>
+            )}
+            <span className="font-display font-extrabold text-lg text-slate-900">{data.server.dbSizeKB} KB</span>
+          </div>
+          <p className="text-xs text-slate-600">
+            {data.entitas.instrumen} instrumen • {data.entitas.penugasan} penugasan • {data.entitas.hasil} hasil
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleResetDemo}
-            disabled={resetting}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white transition"
-          >
-            <RefreshCw className={`w-4 h-4 ${resetting ? "animate-spin" : ""}`} />
-            {resetting ? "Memuat Data Demo..." : "Reset Data Demo"}
-          </button>
-          <Link
-            href="/admin/hasil"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white shadow-sm transition"
-          >
-            Kelola Penilaian & RTL
-            <ArrowUpRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </div>
-
-      {/* 4 Kartu Statistik Utama */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-card flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Total Pendidik
-            </p>
-            <p className="font-display font-extrabold text-3xl text-slate-900 mt-1">
-              {data.stats.totalGuru}
-            </p>
-            <Link
-              href="/admin/guru"
-              className="text-xs font-bold text-blue-600 hover:underline mt-1 inline-block"
-            >
-              Kelola data pengguna →
-            </Link>
+        <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-1">
+          <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-600">
+            <span>Node.js &amp; Uptime</span>
+            <Cpu className="w-4 h-4 text-indigo-700" aria-hidden="true" />
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center">
-            <Users className="w-6 h-6" />
+          <div className="font-display font-extrabold text-xl text-slate-900 pt-1">
+            {formatUptime(data.server.uptimeSec)}
           </div>
+          <p className="text-xs text-slate-600">
+            {data.server.nodeVersion} ({data.server.platform}) • {data.server.envMode}
+          </p>
         </div>
 
-        <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-card flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Laporan Terbit
-            </p>
-            <p className="font-display font-extrabold text-3xl text-slate-900 mt-1">
-              {data.stats.totalSupervisi}
-            </p>
-            <span className="text-xs text-emerald-700 font-semibold mt-1 inline-block">
-              {data.stats.totalDisahkan} Disahkan Kepsek
-            </span>
+        <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-1">
+          <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-600">
+            <span>Memori Proses</span>
+            <ServerCog className="w-4 h-4 text-teal-700" aria-hidden="true" />
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
-            <ClipboardCheck className="w-6 h-6" />
+          <div className="font-display font-extrabold text-xl text-slate-900 pt-1">
+            {data.server.memoryRssMB} MB <span className="text-xs font-bold text-slate-600">RSS</span>
           </div>
+          <p className="text-xs text-slate-600">Heap terpakai: {data.server.heapUsedMB} MB</p>
         </div>
 
-        <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-card flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Rata-Rata Skor Sekolah
-            </p>
-            <p className="font-display font-extrabold text-3xl text-slate-900 mt-1">
-              {data.stats.rataRataSkor}
-              <span className="text-sm font-normal text-slate-400"> / 100</span>
-            </p>
-            <span className="text-xs text-blue-600 font-semibold mt-1 inline-block">
-              Standar Mutu Permendikbudristek
-            </span>
+        <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-1">
+          <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-600">
+            <span>Akun 3 Peran Aktif</span>
+            <Users className="w-4 h-4 text-blue-700" aria-hidden="true" />
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
-            <Award className="w-6 h-6" />
+          <div className="font-display font-extrabold text-xl text-slate-900 pt-1">
+            {data.users.aktif}/{data.users.total} Aktif
           </div>
+          <p className="text-xs text-slate-600">
+            Guru: {data.users.guru} • Kepsek: {data.users.kepala_sekolah} • Admin IT: {data.users.admin}
+          </p>
         </div>
+      </section>
 
-        <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-card flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              RTL Pengawas Aktif
+      {/* Status Integrasi & Pintasan */}
+      <section aria-label="Status koneksi integrasi API" className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700">
+              <KeyRound className="w-4 h-4" aria-hidden="true" />
+              OpenAI / AI Co-Evaluator
+            </div>
+            <p className="font-bold text-sm text-slate-900">{data.statusKoneksi.openai.label}</p>
+            <p className="text-xs text-slate-600 font-mono">
+              Model: {data.statusKoneksi.openai.model} • Endpoint: {data.statusKoneksi.openai.baseUrl}
             </p>
-            <p className="font-display font-extrabold text-3xl text-slate-900 mt-1">
-              {data.stats.totalTindakLanjut}
-            </p>
-            <span className="text-xs text-indigo-600 font-semibold mt-1 inline-block">
-              Pembinaan berkelanjutan
-            </span>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
-            <Target className="w-6 h-6" />
-          </div>
-        </div>
-      </div>
-
-      {/* Pipeline Status Workflow 7 Tahap */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-card space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display font-bold text-slate-900 text-sm">
-            Pipeline Tahapan Supervisi Akademik (Live)
-          </h3>
-          <Link
-            href="/admin/hasil"
-            className="text-xs font-bold text-blue-600 hover:underline"
-          >
-            Buka Antrean Kerja →
-          </Link>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-            <div className="text-slate-500 font-bold">Belum / Draf</div>
-            <div className="text-2xl font-display font-extrabold text-slate-900 mt-1">
-              {data.pipeline.belum}
-            </div>
-          </div>
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
-            <div className="text-amber-800 font-bold flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" /> Verifikasi
-            </div>
-            <div className="text-2xl font-display font-extrabold text-amber-900 mt-1">
-              {data.pipeline.menungguVerifikasi}
-            </div>
-          </div>
-          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
-            <div className="text-rose-800 font-bold flex items-center gap-1">
-              <AlertTriangle className="w-3.5 h-3.5" /> Perlu Revisi
-            </div>
-            <div className="text-2xl font-display font-extrabold text-rose-900 mt-1">
-              {data.pipeline.perluRevisi}
-            </div>
-          </div>
-          <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200">
-            <div className="text-blue-800 font-bold">Dalam Penilaian</div>
-            <div className="text-2xl font-display font-extrabold text-blue-900 mt-1">
-              {data.pipeline.dalamPenilaian}
-            </div>
-          </div>
-          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
-            <div className="text-emerald-800 font-bold flex items-center gap-1">
-              <Lock className="w-3.5 h-3.5" /> Disahkan
-            </div>
-            <div className="text-2xl font-display font-extrabold text-emerald-900 mt-1">
-              {data.pipeline.disahkanKepsek}
-            </div>
-          </div>
-          <div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200">
-            <div className="text-indigo-800 font-bold flex items-center gap-1">
-              <Target className="w-3.5 h-3.5" /> RTL Pengawas
-            </div>
-            <div className="text-2xl font-display font-extrabold text-indigo-900 mt-1">
-              {data.pipeline.tindakLanjut}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Indikator Status Koneksi API */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-card">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-display font-bold text-slate-900 text-sm flex items-center gap-2">
-            <Radio className="w-4 h-4 text-blue-600" />
-            Status Layanan AI Co-Evaluator & Gateway Bot WhatsApp
-          </h3>
-          <Link
-            href="/admin/pengaturan-api"
-            className="text-xs font-bold text-blue-600 hover:underline"
-          >
-            Ubah Pengaturan API →
+          <Link href="/admin/pengaturan-api" className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 shrink-0">
+            Konfigurasi
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-bold text-slate-700">
-                1. Asisten AI Co-Evaluator (OpenAI-Compatible)
-              </span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                  data.statusKoneksi.openai.configured
-                    ? "bg-emerald-100 text-emerald-700"
-                    : "bg-amber-100 text-amber-700"
-                }`}
-              >
-                {data.statusKoneksi.openai.configured ? "AKTIF" : "BELUM DIATUR"}
-              </span>
+        <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+              <MessageSquare className="w-4 h-4" aria-hidden="true" />
+              Bot WhatsApp Shiroko Gateway
             </div>
-            <p className="text-xs font-semibold text-blue-700">
-              {data.statusKoneksi.openai.label}
-            </p>
-            <p className="text-[11px] text-slate-500 mt-1 truncate">
-              Model: {data.statusKoneksi.openai.model} •{" "}
-              {data.statusKoneksi.openai.baseUrl}
+            <p className="font-bold text-sm text-slate-900">{data.statusKoneksi.shiroko.label}</p>
+            <p className="text-xs text-slate-600 font-mono truncate max-w-xs">
+              Webhook: {data.statusKoneksi.shiroko.url}
             </p>
           </div>
-
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-bold text-slate-700">
-                2. Integrasi Bot WhatsApp Shiroko (Ambil Hasil & PDF WA)
-              </span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                  data.statusKoneksi.shiroko.enabled
-                    ? "bg-emerald-100 text-emerald-700"
-                    : "bg-blue-100 text-blue-700"
-                }`}
-              >
-                {data.statusKoneksi.shiroko.enabled ? "PUSH AKTIF" : "PULL API SIAP"}
-              </span>
-            </div>
-            <p className="text-xs font-semibold text-slate-700">
-              {data.statusKoneksi.shiroko.label}
-            </p>
-            <p className="text-[11px] text-slate-500 mt-1 truncate">
-              Endpoint: {data.statusKoneksi.shiroko.url}
-            </p>
-          </div>
+          <Link href="/admin/database" className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 shrink-0">
+            Monitoring
+          </Link>
         </div>
-      </div>
+      </section>
 
-      {/* Grafik Tren & Radar */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-card">
-          <h3 className="font-display font-bold text-slate-900 text-base mb-1">
-            Tren Supervisi & Rata-Rata Skor per Minggu
-          </h3>
-          <p className="text-xs text-slate-500 mb-4">
-            Memantau jumlah instrumen selesai dan tren rata-rata skor mingguan.
-          </p>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data.trenMingguan}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="minggu" tick={{ fontSize: 12 }} />
-                <YAxis yAxisId="left" domain={[0, 100]} tick={{ fontSize: 12 }} />
-                <YAxis
-                  yAxisId="right"
-                  orientation="right"
-                  allowDecimals={false}
-                  tick={{ fontSize: 12 }}
-                />
-                <Tooltip />
-                <Legend />
-                <Line
-                  yAxisId="left"
-                  type="monotone"
-                  dataKey="rataSkor"
-                  name="Rata-rata Skor"
-                  stroke="#2563eb"
-                  strokeWidth={3}
-                  dot={{ r: 5 }}
-                />
-                <Line
-                  yAxisId="right"
-                  type="monotone"
-                  dataKey="jumlahSupervisi"
-                  name="Supervisi Masuk"
-                  stroke="#0f766e"
-                  strokeWidth={2.5}
-                  dot={{ r: 4 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-card">
-          <h3 className="font-display font-bold text-slate-900 text-base mb-1">
-            Grafik Radar Rata-Rata Skor per Aspek
-          </h3>
-          <p className="text-xs text-slate-500 mb-4">
-            Perbandingan capaian seluruh guru terhadap standar target sekolah (85).
-          </p>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart data={data.radarAspek}>
-                <PolarGrid stroke="#cbd5e1" />
-                <PolarAngleAxis
-                  dataKey="aspek"
-                  tick={{ fontSize: 12, fontWeight: 600 }}
-                />
-                <PolarRadiusAxis
-                  angle={30}
-                  domain={[0, 100]}
-                  tick={{ fontSize: 10 }}
-                />
-                <Radar
-                  name="Rata-Rata Guru"
-                  dataKey="rataRata"
-                  stroke="#2563eb"
-                  fill="#3b82f6"
-                  fillOpacity={0.45}
-                />
-                <Radar
-                  name="Target Standar"
-                  dataKey="target"
-                  stroke="#0f766e"
-                  fill="#14b8a6"
-                  fillOpacity={0.15}
-                />
-                <Legend />
-                <Tooltip />
-              </RadarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
-      {/* Ringkasan Hasil Terbaru & Log Aktivitas */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-card">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-display font-bold text-slate-900 text-base">
-              Hasil Supervisi Terbaru
-            </h3>
-            <Link
-              href="/admin/hasil"
-              className="text-xs font-bold text-blue-600 hover:underline"
-            >
-              Lihat Semua →
+        <section className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display font-bold text-base text-slate-900">Log Integrasi Terbaru</h2>
+            <Link href="/admin/database" className="text-xs font-bold text-blue-700 hover:underline inline-flex items-center gap-1">
+              Kelola &amp; Retry
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>
-          <div className="space-y-3">
-            {data.recentHasil.map((h) => (
-              <div
-                key={h.id}
-                className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <p className="font-bold text-sm text-slate-900 truncate">
-                      {h.penugasan.guru.nama}
-                    </p>
-                    {h.disahkan && (
-                      <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-500 truncate">
-                    {h.penugasan.guru.mapel} • {h.penugasan.instrumen.judul}
-                  </p>
-                </div>
-                <div className="text-right shrink-0">
-                  <span className="inline-block px-2.5 py-1 rounded-xl bg-blue-100 text-blue-800 font-extrabold text-sm">
-                    {Math.round(h.skorTotal)}
-                  </span>
-                  <p className="text-[11px] font-bold text-slate-600 mt-0.5">
-                    {h.predikat}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-card">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-display font-bold text-slate-900 text-base">
-              Log Aktivitas Sistem Terbaru
-            </h3>
-            <Link
-              href="/admin/log"
-              className="text-xs font-bold text-blue-600 hover:underline"
-            >
-              Buka Log Lengkap →
-            </Link>
-          </div>
-          <div className="space-y-2.5">
-            {data.recentLogs.map((l) => (
-              <div
-                key={l.id}
-                className="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs flex items-start justify-between gap-3"
-              >
+          <div className="space-y-2">
+            {data.recentIntegrations.map((row) => (
+              <div key={row.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-start justify-between gap-2">
                 <div>
-                  <span className="font-bold text-blue-700 mr-1.5">
-                    [{l.aksi}]
-                  </span>
-                  <span className="text-slate-700">{l.detail}</span>
+                  <div className="font-bold text-slate-900">{row.layanan} • {row.event}</div>
+                  <p className="text-slate-600 mt-0.5">{row.pesan}</p>
                 </div>
-                <span className="text-[11px] text-slate-400 shrink-0">
-                  {new Date(l.waktu).toLocaleTimeString("id-ID", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                <span className={`px-2 py-0.5 rounded-full font-bold shrink-0 ${
+                  row.status === "berhasil" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+                }`}>
+                  {row.status} ({row.percobaan}x)
                 </span>
               </div>
             ))}
           </div>
-        </div>
+        </section>
+
+        <section className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display font-bold text-base text-slate-900 flex items-center gap-1.5">
+              <ShieldAlert className="w-4 h-4 text-blue-700" aria-hidden="true" />
+              Log Audit Aktivitas Terkini
+            </h2>
+            <Link href="/admin/log" className="text-xs font-bold text-blue-700 hover:underline inline-flex items-center gap-1">
+              Audit Lengkap
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="space-y-2">
+            {data.recentLogs.map((l) => (
+              <div key={l.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-0.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-blue-700">{l.aksi}</span>
+                  <span className="text-slate-600">{new Date(l.waktu).toLocaleString("id-ID")}</span>
+                </div>
+                <p className="text-slate-700">{l.detail}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );

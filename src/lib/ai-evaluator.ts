@@ -5,6 +5,7 @@ import {
   getAllSettingsDecrypted,
   getPredikatFromSkor,
   logActivity,
+  logIntegration,
 } from "@/lib/settings";
 
 export const EvaluatorOutputSchema = z.object({
@@ -76,7 +77,7 @@ export function parseStructuredJawaban(rawJson?: string | null): ParsedJawabanIt
 export async function evaluateSupervisi(
   penugasanId: string,
   options?: {
-    triggeredBy?: "guru" | "kepala_sekolah" | "admin";
+    triggeredBy?: "kepala_sekolah";
     evaluatorName?: string;
   }
 ): Promise<{
@@ -186,10 +187,20 @@ export async function evaluateSupervisi(
     });
     await logActivity({
       userId: penugasan.guruId,
-      namaUser: options?.evaluatorName || penugasan.guru.nama,
-      role: options?.triggeredBy || "guru",
+      namaUser: options?.evaluatorName || "Kepala Sekolah",
+      role: options?.triggeredBy || "kepala_sekolah",
       aksi: "AI_CO_EVALUATOR_GAGAL",
+      entitas: "hasil",
+      entitasId: hasilRecord.id,
       detail: errMsg,
+    });
+    await logIntegration({
+      layanan: "AI Evaluator",
+      event: "AI_CO_EVALUATOR",
+      referensiId: penugasanId,
+      status: "gagal",
+      ringkasanPayload: `Draf AI Co-Evaluator untuk ${penugasan.guru.nama}`,
+      pesan: errMsg,
     });
     return {
       success: false,
@@ -281,21 +292,33 @@ export async function evaluateSupervisi(
       lastError = err instanceof Error ? err.message : String(err);
       await logActivity({
         userId: penugasan.guruId,
-        namaUser: options?.evaluatorName || penugasan.guru.nama,
-        role: options?.triggeredBy || "guru",
+        namaUser: options?.evaluatorName || "Kepala Sekolah",
+        role: options?.triggeredBy || "kepala_sekolah",
         aksi: "AI_CO_EVALUATOR_RETRY",
+        entitas: "hasil",
+        entitasId: hasilRecord.id,
         detail: `Percobaan ke-${attempt} gagal: ${lastError}`,
       });
     }
   }
 
   if (!finalEvaluation) {
+    const errMsg = `Gagal memvalidasi respons AI Co-Evaluator setelah 3 percobaan: ${lastError}`;
     await prisma.hasil.update({
       where: { id: hasilRecord.id },
       data: {
         status: "gagal",
-        errorMessage: `Gagal memvalidasi respons AI Co-Evaluator setelah 3 percobaan: ${lastError}`,
+        errorMessage: errMsg,
       },
+    });
+    await logIntegration({
+      layanan: "AI Evaluator",
+      event: "AI_CO_EVALUATOR",
+      referensiId: penugasanId,
+      status: "gagal",
+      percobaan: 3,
+      ringkasanPayload: `Draf AI Co-Evaluator untuk ${penugasan.guru.nama}`,
+      pesan: errMsg,
     });
     return {
       success: false,
@@ -335,50 +358,114 @@ export async function evaluateSupervisi(
 
   await logActivity({
     userId: penugasan.guruId,
-    namaUser: options?.evaluatorName || penugasan.guru.nama,
-    role: options?.triggeredBy || "guru",
+    namaUser: options?.evaluatorName || "Kepala Sekolah",
+    role: options?.triggeredBy || "kepala_sekolah",
     aksi: "AI_CO_EVALUATOR_SELESAI",
+    entitas: "hasil",
+    entitasId: updatedHasil.id,
+    nilaiBaru: `${finalEvaluation.skor_total} (${predikatResmi})`,
     detail: `Draf analisis AI Co-Evaluator untuk "${penugasan.instrumen.judul}" (${penugasan.guru.nama}) berhasil disusun dengan skor ${finalEvaluation.skor_total} (${predikatResmi})`,
+  });
+  await logIntegration({
+    layanan: "AI Evaluator",
+    event: "AI_CO_EVALUATOR",
+    referensiId: penugasanId,
+    status: "berhasil",
+    ringkasanPayload: `Draf AI Co-Evaluator: ${penugasan.guru.nama} (${finalEvaluation.skor_total})`,
+    pesan: `Analisis model ${modelName} selesai (${tokenUsage} token).`,
   });
 
   // Kirim notifikasi awal ke Bot WhatsApp jika diaktifkan
   if (settings.shiroko_enabled === "true" && settings.shiroko_url) {
-    triggerShirokoWebhook({
-      event: "draf_supervisi_siap_review",
-      guru: {
-        nama: penugasan.guru.nama,
-        nip: penugasan.guru.nip,
-        nomorWA: penugasan.guru.nomorWA,
-        mapel: penugasan.guru.mapel,
+    triggerShirokoWebhook(
+      {
+        event: "draf_supervisi_siap_review",
+        guru: {
+          nama: penugasan.guru.nama,
+          nip: penugasan.guru.nip,
+          nomorWA: penugasan.guru.nomorWA,
+          mapel: penugasan.guru.mapel,
+        },
+        instrumen: penugasan.instrumen.judul,
+        skorTotal: finalEvaluation.skor_total,
+        predikat: predikatResmi,
+        kesimpulan: finalEvaluation.kesimpulan,
+        hasilId: updatedHasil.id,
+        statusTahapan: "dalam_penilaian",
       },
-      instrumen: penugasan.instrumen.judul,
-      skorTotal: finalEvaluation.skor_total,
-      predikat: predikatResmi,
-      kesimpulan: finalEvaluation.kesimpulan,
-      hasilId: updatedHasil.id,
-      statusTahapan: "dalam_penilaian",
-    }).catch(() => {});
+      penugasanId
+    ).catch(() => {});
   }
 
   return { success: true, hasilId: updatedHasil.id };
 }
 
-export async function triggerShirokoWebhook(payload: Record<string, unknown>) {
+export async function triggerShirokoWebhook(
+  payload: Record<string, unknown>,
+  referensiId?: string
+) {
   const settings = await getAllSettingsDecrypted();
-  if (!settings.shiroko_url) return { ok: false, status: 0 };
+  const eventName = String(payload.event || "WEBHOOK_WA");
+  const payloadJson = JSON.stringify(payload);
+  const summary = `Event ${eventName} (${referensiId || "-"})`;
 
-  const res = await fetch(settings.shiroko_url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": settings.shiroko_secret || "",
-    },
-    body: JSON.stringify(payload),
-  });
-  return { ok: res.ok, status: res.status };
+  if (!settings.shiroko_url) {
+    const msg = "URL gateway Bot WhatsApp Shiroko belum dikonfigurasi.";
+    await logIntegration({
+      layanan: "Bot WA Shiroko",
+      event: eventName,
+      referensiId,
+      status: "gagal",
+      ringkasanPayload: summary,
+      payloadJSON: payloadJson,
+      pesan: msg,
+    });
+    return { ok: false, status: 0, message: msg };
+  }
+
+  try {
+    const res = await fetch(settings.shiroko_url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": settings.shiroko_secret || "",
+      },
+      body: payloadJson,
+      signal: AbortSignal.timeout(8000),
+    });
+
+    const msg = res.ok
+      ? `Webhook berhasil dikirim (HTTP ${res.status})`
+      : `Gateway mengembalikan status HTTP ${res.status}`;
+
+    await logIntegration({
+      layanan: "Bot WA Shiroko",
+      event: eventName,
+      referensiId,
+      status: res.ok ? "berhasil" : "gagal",
+      ringkasanPayload: summary,
+      payloadJSON: payloadJson,
+      pesan: msg,
+    });
+
+    return { ok: res.ok, status: res.status, message: msg };
+  } catch (err: unknown) {
+    const msg =
+      err instanceof Error ? err.message : "Gagal menghubungi gateway WhatsApp.";
+    await logIntegration({
+      layanan: "Bot WA Shiroko",
+      event: eventName,
+      referensiId,
+      status: "gagal",
+      ringkasanPayload: summary,
+      payloadJSON: payloadJson,
+      pesan: msg,
+    });
+    return { ok: false, status: 0, message: msg };
+  }
 }
 
-// Fitur Buat Pertanyaan dengan AI untuk Admin / Kepala Sekolah (OpenAI-Compatible API)
+// Fitur Buat Pertanyaan dengan AI untuk Admin IT (OpenAI-Compatible API)
 export async function generateQuestionsWithAI(params: {
   topik: string;
   jumlah: number;

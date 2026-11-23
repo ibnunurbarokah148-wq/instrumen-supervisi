@@ -15,6 +15,16 @@ export async function GET(
   const { session, error } = await requireAuth();
   if (error) return error;
 
+  if (session.role === "admin") {
+    return NextResponse.json(
+      {
+        error:
+          "Akses ditolak (403): Admin IT tidak mengunduh dokumen substantif laporan guru.",
+      },
+      { status: 403 }
+    );
+  }
+
   const { id } = await context.params;
   const format = (req.nextUrl.searchParams.get("format") || "pdf").toLowerCase();
 
@@ -95,8 +105,8 @@ export async function GET(
     rtlTarget: hasil.rtlTarget,
     rtlTenggat: hasil.rtlTenggat,
     rtlProgres: hasil.rtlProgres,
-    pengawasNama: hasil.pengawasNama,
-    pengawasNip: hasil.pengawasNip,
+    rtlDitetapkanOleh: hasil.rtlDitetapkanOleh,
+    rtlDitetapkanNip: hasil.rtlDitetapkanNip,
   };
 
   const safeGuruName = exportData.namaGuru

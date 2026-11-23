@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Nunito, Poppins } from "next/font/google";
+import { FormValidationSync } from "@/components/FormValidationSync";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -14,10 +15,21 @@ const poppins = Poppins({
   variable: "--font-poppins",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  colorScheme: "light",
+};
+
 export const metadata: Metadata = {
-  title: "SIPENA • Sistem Informasi Supervisi & Evaluasi Akademik Berbasis AI",
+  title: {
+    default:
+      "SIPENA • Sistem Informasi Supervisi & Evaluasi Akademik Berbasis AI",
+    template: "%s | SIPENA",
+  },
   description:
-    "Platform Supervisi Akademik End-to-End (Guru, Kepala Sekolah, Pengawas Sekolah, Admin) terintegrasi Asisten AI Co-Evaluator & Bot WhatsApp",
+    "Platform Supervisi Akademik End-to-End (Guru, Kepala Sekolah, Admin IT) terintegrasi Asisten AI Co-Evaluator & Bot WhatsApp",
 };
 
 export default function RootLayout({
@@ -27,7 +39,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id" className={`${nunito.variable} ${poppins.variable}`}>
-      <body className="font-sans min-h-screen">{children}</body>
+      <body className="font-sans min-h-[100dvh]">
+        <FormValidationSync />
+        {children}
+      </body>
     </html>
   );
 }

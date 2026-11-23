@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminIT } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/settings";
 
@@ -7,7 +7,7 @@ export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { session, error } = await requireAdmin();
+  const { session, error } = await requireAdminIT();
   if (error) return error;
 
   try {
@@ -90,6 +90,10 @@ export async function PUT(
         namaUser: session.nama,
         role: "admin",
         aksi: "VERSI_BARU_INSTRUMEN",
+        entitas: "instrumen",
+        entitasId: newInstrumen.id,
+        nilaiLama: `v${existing.versi} (${existing.judul})`,
+        nilaiBaru: `v${newVersionNum} (${newInstrumen.judul})`,
         detail: `Perubahan pada "${existing.judul}" membuat Versi v${newVersionNum} otomatis (jawaban pada v${existing.versi} tetap utuh)`,
       });
 
@@ -147,6 +151,9 @@ export async function PUT(
       namaUser: session.nama,
       role: "admin",
       aksi: "EDIT_INSTRUMEN",
+      entitas: "instrumen",
+      entitasId: updated.id,
+      nilaiBaru: `${updated.judul} (v${updated.versi})`,
       detail: `Memperbarui instrumen "${updated.judul}" (v${updated.versi})`,
     });
 
@@ -171,7 +178,7 @@ export async function DELETE(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { session, error } = await requireAdmin();
+  const { session, error } = await requireAdminIT();
   if (error) return error;
 
   try {
@@ -190,6 +197,10 @@ export async function DELETE(
       namaUser: session.nama,
       role: "admin",
       aksi: "HAPUS_INSTRUMEN",
+      entitas: "instrumen",
+      entitasId: id,
+      nilaiLama: item.judul,
+      nilaiBaru: "Dihapus",
       detail: `Menghapus instrumen "${item.judul}"`,
     });
 

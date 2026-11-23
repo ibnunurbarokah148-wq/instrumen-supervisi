@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { NextRequest, NextResponse } from "next/server";
+import { requireAdminIT } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getAllSettingsDecrypted } from "@/lib/settings";
+import { getAllSettingsDecrypted, logActivity } from "@/lib/settings";
 
 interface UnoRouterPricingItem {
   model_name: string;
@@ -12,15 +12,17 @@ interface UnoRouterPricingItem {
   model_price?: number;
 }
 
-export async function GET() {
-  const { error } = await requireAdmin();
+export async function GET(req: NextRequest) {
+  const { session, error } = await requireAdminIT();
   if (error) return error;
+
+  const format = req.nextUrl.searchParams.get("format");
 
   const [logs, hasilAgg, failedLogsCount, settings] =
     await Promise.all([
       prisma.logAktivitas.findMany({
         orderBy: { waktu: "desc" },
-        take: 150,
+        take: format === "csv" ? 500 : 150,
       }),
       prisma.hasil.aggregate({
         _sum: { tokenUsage: true },
@@ -37,6 +39,49 @@ export async function GET() {
       }),
       getAllSettingsDecrypted(),
     ]);
+
+  if (format === "csv") {
+    const headers = [
+      "Waktu",
+      "Aktor",
+      "Role",
+      "Aksi",
+      "Entitas",
+      "ID Entitas",
+      "Nilai Lama",
+      "Nilai Baru",
+      "Detail",
+    ];
+    const rows = logs.map((l) => [
+      `"${new Date(l.waktu).toLocaleString("id-ID")}"`,
+      `"${(l.namaUser || "Sistem").replace(/"/g, '""')}"`,
+      `"${l.role || "-"}"`,
+      `"${l.aksi}"`,
+      `"${l.entitas || "-"}"`,
+      `"${l.entitasId || "-"}"`,
+      `"${(l.nilaiLama || "-").replace(/"/g, '""')}"`,
+      `"${(l.nilaiBaru || "-").replace(/"/g, '""')}"`,
+      `"${l.detail.replace(/"/g, '""')}"`,
+    ]);
+    const csv =
+      "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+
+    await logActivity({
+      userId: session.userId,
+      namaUser: session.nama,
+      role: "admin",
+      aksi: "EXPORT_AUDIT_CSV",
+      entitas: "audit_log",
+      detail: `Mengunduh ekspor jejak audit CSV (${logs.length} entri)`,
+    });
+
+    return new NextResponse(csv, {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="Audit_Trail_SIPENA.csv"`,
+      },
+    });
+  }
 
   const totalTokenAI = hasilAgg._sum.tokenUsage || 0;
   const totalEvaluasiAI = hasilAgg._count.id || 0;

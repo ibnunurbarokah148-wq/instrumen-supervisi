@@ -5,19 +5,21 @@ import { getAllSettingsDecrypted, logActivity } from "@/lib/settings";
 function formatTahapanLabel(status: string, disahkan?: boolean): string {
   switch (status) {
     case "tindak_lanjut":
-      return "Tahap 7: Tindak Lanjut Pengawas (RTL Aktif)";
+      return "Tahap 5: Refleksi & RTL Kepala Sekolah Aktif";
     case "selesai":
       return disahkan
-        ? "Tahap 6: Disahkan Kepala Sekolah (Terkunci / Tersedia bagi Pengawas)"
-        : "Tahap 6: Selesai Evaluasi";
+        ? "Tahap 4: Disahkan Kepala Sekolah (Terkunci / Immutable)"
+        : "Tahap 3: Selesai Penilaian";
+    case "menunggu_pengesahan":
+      return "Tahap 3: Selesai Observasi (Menunggu Pengesahan Kepala Sekolah)";
     case "dalam_penilaian":
-      return "Tahap 5: Dalam Penilaian Observasi Kepala Sekolah";
+      return "Tahap 3: Dalam Penilaian Observasi Kepala Sekolah";
     case "perlu_revisi":
-      return "Tahap 4: Dikembalikan (Perlu Revisi Berkas/Isian)";
+      return "Tahap 2: Dikembalikan (Perlu Revisi Berkas/Isian)";
     case "menunggu_verifikasi":
-      return "Tahap 3: Menunggu Verifikasi Kepala Sekolah";
+      return "Tahap 2: Menunggu Verifikasi Kepala Sekolah";
     case "draft":
-      return "Tahap 2: Draf Evaluasi Diri Guru";
+      return "Tahap 1: Draf Pra-Observasi & Evaluasi Diri Guru";
     default:
       return "Tahap 1: Penugasan Baru (Belum Dikerjakan)";
   }
@@ -117,7 +119,7 @@ export async function GET(
               .join("\n")}\n`
           : "") +
         (h.rtlRekomendasi
-          ? `\n🎯 *Rencana Tindak Lanjut (RTL) Pengawas:*\n• Rekomendasi: ${h.rtlRekomendasi}\n• Target: ${h.rtlTarget || "-"}\n• Tenggat: ${h.rtlTenggat || "-"}\n• Status Progres: *${h.rtlProgres}*\n`
+          ? `\n🎯 *Rencana Tindak Lanjut (RTL) Kepala Sekolah:*\n• Rekomendasi: ${h.rtlRekomendasi}\n• Target: ${h.rtlTarget || "-"}\n• Tenggat: ${h.rtlTenggat || "-"}\n• Status Progres: *${h.rtlProgres}*\n`
           : "");
     } else {
       pesanWASiapKirim += `Saat ini belum ada hasil evaluasi supervisi yang selesai.`;
@@ -189,7 +191,7 @@ export async function GET(
                   target: terakhir.hasil.rtlTarget,
                   tenggat: terakhir.hasil.rtlTenggat,
                   progres: terakhir.hasil.rtlProgres,
-                  pengawasNama: terakhir.hasil.pengawasNama,
+                  ditetapkanOleh: terakhir.hasil.rtlDitetapkanOleh,
                 }
               : null,
             downloadPdfUrl: `${origin}/api/export/${terakhir.hasil.id}?format=pdf`,

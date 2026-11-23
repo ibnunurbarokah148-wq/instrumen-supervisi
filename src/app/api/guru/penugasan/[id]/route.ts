@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { checkRateLimit, requireGuru } from "@/lib/auth";
+import { requireGuru } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { evaluateSupervisi, parseStructuredJawaban } from "@/lib/ai-evaluator";
+import { parseStructuredJawaban } from "@/lib/ai-evaluator";
 import { logActivity } from "@/lib/settings";
 
 export async function GET(
@@ -99,7 +99,7 @@ export async function POST(
       );
     }
 
-    // Update progres RTL oleh Guru (pada laporan yang sudah memiliki RTL Pengawas)
+    // Update progres RTL oleh Guru (pada laporan yang sudah memiliki RTL Kepala Sekolah)
     if (action === "update_rtl_progres") {
       if (!penugasan.hasil) {
         return NextResponse.json(
@@ -108,6 +108,7 @@ export async function POST(
         );
       }
       const rtlProgres = String(body.rtlProgres || "Sedang Berjalan");
+      const oldProgress = penugasan.hasil.rtlProgres;
       const updatedHasil = await prisma.hasil.update({
         where: { id: penugasan.hasil.id },
         data: { rtlProgres },
@@ -117,6 +118,10 @@ export async function POST(
         namaUser: session.nama,
         role: "guru",
         aksi: "UPDATE_PROGRES_RTL",
+        entitas: "hasil",
+        entitasId: updatedHasil.id,
+        nilaiLama: oldProgress,
+        nilaiBaru: rtlProgres,
         detail: `${session.nama} memperbarui progres RTL menjadi "${rtlProgres}"`,
       });
       return NextResponse.json({
@@ -124,6 +129,64 @@ export async function POST(
         hasil: updatedHasil,
         message: `Progres Rencana Tindak Lanjut diperbarui menjadi: ${rtlProgres}`,
       });
+    }
+
+    // Simpan Refleksi Pasca-Observasi oleh Guru (diizinkan meski laporan sudah disahkan)
+    if (action === "simpan_refleksi") {
+      if (!penugasan.hasil) {
+        return NextResponse.json(
+          { error: "Belum ada laporan hasil supervisi untuk direfleksikan." },
+          { status: 404 }
+        );
+      }
+      const refleksiPositif = String(body.refleksiPositif || "").trim();
+      const refleksiKendala = String(body.refleksiKendala || "").trim();
+      const refleksiAksi = String(body.refleksiAksi || "").trim();
+
+      if (!refleksiPositif || !refleksiKendala || !refleksiAksi) {
+        return NextResponse.json(
+          { error: "Ketiga bagian refleksi pasca-observasi wajib diisi." },
+          { status: 400 }
+        );
+      }
+
+      const updatedHasil = await prisma.hasil.update({
+        where: { id: penugasan.hasil.id },
+        data: {
+          refleksiPositif,
+          refleksiKendala,
+          refleksiAksi,
+          refleksiUpdatedAt: new Date(),
+        },
+      });
+
+      await logActivity({
+        userId: session.userId,
+        namaUser: session.nama,
+        role: "guru",
+        aksi: "SIMPAN_REFLEKSI_GURU",
+        entitas: "hasil",
+        entitasId: updatedHasil.id,
+        nilaiBaru: "Refleksi pasca-observasi diperbarui",
+        detail: `${session.nama} menyimpan catatan refleksi mandiri pasca-observasi`,
+      });
+
+      return NextResponse.json({
+        success: true,
+        hasil: updatedHasil,
+        message: "Catatan refleksi pasca-observasi berhasil disimpan.",
+      });
+    }
+
+    // Tolak aksi generate AI / penilaian langsung oleh Guru
+    if (action === "submit" || action === "retry") {
+      return NextResponse.json(
+        {
+          error:
+            "Penilaian dan analisis AI dilakukan oleh Kepala Sekolah setelah verifikasi berkas.",
+        },
+        { status: 403 }
+      );
     }
 
     // Cegah perubahan instrumen jika laporan sudah disahkan (Immutable)
@@ -203,16 +266,10 @@ export async function POST(
       }
     }
 
-    // 2. Ajukan Verifikasi ke Kepala Sekolah (tanpa wajib AI terlebih dahulu)
+    // 2. Ajukan Verifikasi Pra-Observasi ke Kepala Sekolah
     if (action === "submit_verifikasi") {
-      const latestPerangkat = await prisma.perangkatSupervisi.findFirst({
-        where: { guruId: session.userId },
-        orderBy: { updatedAt: "desc" },
-      });
-      const nextStatus =
-        latestPerangkat?.statusVerifikasi === "lengkap"
-          ? "dalam_penilaian"
-          : "menunggu_verifikasi";
+      const prevStatus = penugasan.status;
+      const nextStatus = "menunggu_verifikasi";
 
       await prisma.penugasan.update({
         where: { id },
@@ -227,7 +284,11 @@ export async function POST(
         namaUser: session.nama,
         role: "guru",
         aksi: "AJUKAN_VERIFIKASI_SUPERVISI",
-        detail: `${session.nama} mengajukan evaluasi diri & bukti instrumen "${penugasan.instrumen.judul}" (Status: ${nextStatus})`,
+        entitas: "penugasan",
+        entitasId: id,
+        nilaiLama: prevStatus,
+        nilaiBaru: nextStatus,
+        detail: `${session.nama} mengajukan evaluasi diri & bukti instrumen "${penugasan.instrumen.judul}" untuk verifikasi Kepala Sekolah`,
       });
 
       return NextResponse.json({
@@ -235,80 +296,7 @@ export async function POST(
         status: nextStatus,
         penugasanId: id,
         message:
-          nextStatus === "dalam_penilaian"
-            ? "Perangkat ajar sudah lengkap. Evaluasi diri diteruskan ke tahap Penilaian Kepala Sekolah."
-            : "Evaluasi diri berhasil diajukan untuk Verifikasi Kepala Sekolah.",
-      });
-    }
-
-    // 3. Retry Evaluasi AI Co-Evaluator
-    if (action === "retry") {
-      const rl = checkRateLimit(`ai:${session.userId}`, 10, 60_000);
-      if (!rl.allowed) {
-        return NextResponse.json(
-          {
-            error: `Mohon tunggu ${rl.retryAfterSec} detik sebelum mencoba analisis ulang.`,
-          },
-          { status: 429 }
-        );
-      }
-
-      const evalRes = await evaluateSupervisi(id, {
-        triggeredBy: "guru",
-        evaluatorName: session.nama,
-      });
-      if (!evalRes.success) {
-        return NextResponse.json(
-          { error: evalRes.error || "Analisis AI Co-Evaluator gagal." },
-          { status: 500 }
-        );
-      }
-      return NextResponse.json({
-        success: true,
-        hasilId: evalRes.hasilId,
-      });
-    }
-
-    // 4. Submit & Susun Draf Analisis via AI Co-Evaluator untuk Kepala Sekolah
-    if (action === "submit") {
-      const rl = checkRateLimit(`ai:${session.userId}`, 10, 60_000);
-      if (!rl.allowed) {
-        return NextResponse.json(
-          {
-            error: `Terlalu banyak permintaan analisis AI. Silakan tunggu ${rl.retryAfterSec} detik.`,
-          },
-          { status: 429 }
-        );
-      }
-
-      await logActivity({
-        userId: session.userId,
-        namaUser: session.nama,
-        role: "guru",
-        aksi: "SUBMIT_INSTRUMEN",
-        detail: `${session.nama} mengirim evaluasi diri instrumen "${penugasan.instrumen.judul}" untuk analisis AI Co-Evaluator & penilaian Kepala Sekolah`,
-      });
-
-      const evalRes = await evaluateSupervisi(id, {
-        triggeredBy: "guru",
-        evaluatorName: session.nama,
-      });
-      if (!evalRes.success) {
-        return NextResponse.json(
-          {
-            error:
-              evalRes.error ||
-              "Kendala menyusun draf analisis AI. Jawaban tetap tersimpan — Anda dapat langsung menekan 'Ajukan Verifikasi ke Kepala Sekolah' tanpa AI.",
-            hasilId: evalRes.hasilId,
-          },
-          { status: 500 }
-        );
-      }
-
-      return NextResponse.json({
-        success: true,
-        hasilId: evalRes.hasilId,
-        penugasanId: id,
+          "Evaluasi diri & berkas berhasil diajukan untuk Verifikasi Kepala Sekolah.",
       });
     }
 

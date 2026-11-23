@@ -7,7 +7,7 @@ import { triggerShirokoWebhook } from "@/lib/ai-evaluator";
 
 /**
  * Endpoint Bot WhatsApp (Shiroko) & Pengiriman Laporan Web-to-WA.
- * Mengirimkan Laporan Resmi PDF (Base64) beserta Ringkasan Hasil & RTL Pengawas ke Bot WhatsApp
+ * Mengirimkan Laporan Resmi PDF (Base64) beserta Ringkasan Hasil & RTL Kepala Sekolah ke Bot WhatsApp
  * agar guru/supervisor bisa mengambil hasil supervisi langsung dari WA tanpa membuka web.
  * (Path URL dipertahankan untuk kompatibilitas endpoint bot WA pengguna).
  */
@@ -156,8 +156,8 @@ export async function POST(req: NextRequest) {
         rtlTarget: hasil.rtlTarget,
         rtlTenggat: hasil.rtlTenggat,
         rtlProgres: hasil.rtlProgres,
-        pengawasNama: hasil.pengawasNama,
-        pengawasNip: hasil.pengawasNip,
+        rtlDitetapkanOleh: hasil.rtlDitetapkanOleh,
+        rtlDitetapkanNip: hasil.rtlDitetapkanNip,
       },
       settings.dokumen_template_json
     );
@@ -178,29 +178,32 @@ export async function POST(req: NextRequest) {
         ? `\n👨‍🏫 *Catatan Kepala Sekolah:*\n${hasil.catatanAdmin}\n`
         : "") +
       (hasil.rtlRekomendasi
-        ? `\n🎯 *RTL Pengawas:*\n${hasil.rtlRekomendasi} (Target: ${hasil.rtlTarget || "-"}, Progres: ${hasil.rtlProgres})\n`
+        ? `\n🎯 *RTL Kepala Sekolah:*\n${hasil.rtlRekomendasi} (Target: ${hasil.rtlTarget || "-"}, Progres: ${hasil.rtlProgres})\n`
         : "");
 
     let webhookSent = false;
     if (settings.shiroko_enabled === "true" && settings.shiroko_url) {
-      const wh = await triggerShirokoWebhook({
-        event: "kirim_laporan_supervisi_wa",
-        nomorWA: guru.nomorWA,
-        guru: {
-          nama: guru.nama,
-          nip: guru.nip,
-          mapel: guru.mapel,
+      const wh = await triggerShirokoWebhook(
+        {
+          event: "kirim_laporan_supervisi_wa",
           nomorWA: guru.nomorWA,
+          guru: {
+            nama: guru.nama,
+            nip: guru.nip,
+            mapel: guru.mapel,
+            nomorWA: guru.nomorWA,
+          },
+          hasilId: hasil.id,
+          skorTotal: hasil.skorTotal,
+          predikat: hasil.predikat,
+          disahkan: hasil.disahkan,
+          caption,
+          fileName,
+          mimeType: "application/pdf",
+          pdfBase64,
         },
-        hasilId: hasil.id,
-        skorTotal: hasil.skorTotal,
-        predikat: hasil.predikat,
-        disahkan: hasil.disahkan,
-        caption,
-        fileName,
-        mimeType: "application/pdf",
-        pdfBase64,
-      }).catch(() => ({ ok: false, status: 0 }));
+        hasil.id
+      ).catch(() => ({ ok: false, status: 0 }));
       webhookSent = wh.ok;
     }
 

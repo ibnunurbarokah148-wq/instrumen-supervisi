@@ -13,8 +13,11 @@ import {
   FileEdit,
   GripVertical,
   CheckCircle2,
+  AlertCircle,
   X,
 } from "lucide-react";
+import { ModalDialog } from "@/components/ModalDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 interface QuestionItem {
   id?: string;
@@ -61,7 +64,16 @@ export default function AdminInstrumenPage() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState("");
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState<{ type: "ok" | "err"; msg: string } | null>(
+    null
+  );
+
+  const showToastMsg = (msg: string, type: "ok" | "err" = "ok") => {
+    setToast({ type, msg });
+    setTimeout(() => setToast(null), 5000);
+  };
 
   const fetchInstrumen = async () => {
     const res = await fetch("/api/admin/instrumen");
@@ -128,7 +140,6 @@ export default function AdminInstrumenPage() {
 
   const handleLoadTemplatePDF = () => {
     const template20: QuestionItem[] = [
-      // Aspek 1: Pembukaan Pembelajaran (1 - 4)
       {
         teks: "Guru membuka pembelajaran dengan salam, doa, dan menyiapkan kondisi belajar peserta didik",
         tipe: "skala",
@@ -165,7 +176,6 @@ export default function AdminInstrumenPage() {
         wajib: true,
         opsi: ["1 - Kurang", "2 - Cukup", "3 - Baik", "4 - Sangat Baik"],
       },
-      // Aspek 2: Kegiatan Inti (5 - 12)
       {
         teks: "Guru menguasai materi dan menjelaskannya secara runtut dan benar",
         tipe: "skala",
@@ -238,7 +248,6 @@ export default function AdminInstrumenPage() {
         wajib: true,
         opsi: ["1 - Kurang", "2 - Cukup", "3 - Baik", "4 - Sangat Baik"],
       },
-      // Aspek 3: Asesmen dan Penutup (13 - 16)
       {
         teks: "Guru melakukan asesmen formatif selama pembelajaran (observasi, tanya jawab, tugas, kuis)",
         tipe: "skala",
@@ -275,7 +284,6 @@ export default function AdminInstrumenPage() {
         wajib: true,
         opsi: ["1 - Kurang", "2 - Cukup", "3 - Baik", "4 - Sangat Baik"],
       },
-      // Aspek 4: Pemanfaatan Teknologi Informasi (17 - 20)
       {
         teks: "Guru memanfaatkan perangkat TIK (proyektor, laptop, HP, atau TV) untuk mendukung pembelajaran",
         tipe: "skala",
@@ -314,10 +322,9 @@ export default function AdminInstrumenPage() {
       },
     ];
     setQuestions(template20);
-    setToast(
-      "✅ 20 Butir Indikator Standar Kurikulum Merdeka (4 Aspek PDF) berhasil dimuat! Klik Simpan Instrumen untuk menerapkan."
+    showToastMsg(
+      "20 Butir Indikator Standar Kurikulum Merdeka (4 Aspek PDF) berhasil dimuat! Klik Simpan Instrumen untuk menerapkan."
     );
-    setTimeout(() => setToast(""), 5000);
   };
 
   const addQuestion = () => {
@@ -375,7 +382,7 @@ export default function AdminInstrumenPage() {
 
   const handleGenerateWithAI = async () => {
     if (!aiTopic.trim()) {
-      alert("Masukkan topik supervisi terlebih dahulu.");
+      showToastMsg("Masukkan topik supervisi terlebih dahulu.", "err");
       return;
     }
     setGeneratingAi(true);
@@ -391,20 +398,18 @@ export default function AdminInstrumenPage() {
       });
       const data = await res.json();
       if (res.ok && Array.isArray(data.questions)) {
-        setQuestions((prev) => {
-          const combined = [
-            ...prev,
-            ...data.questions.map((q: QuestionItem, i: number) => ({
-              ...q,
-              urutan: prev.length + i + 1,
-            })),
-          ];
-          return combined;
-        });
-        setToast(
-          `✨ Asisten AI SIPENA berhasil menambahkan ${data.questions.length} pertanyaan untuk topik "${aiTopic}"!`
+        setQuestions((prev) => [
+          ...prev,
+          ...data.questions.map((q: QuestionItem, i: number) => ({
+            ...q,
+            urutan: prev.length + i + 1,
+          })),
+        ]);
+        showToastMsg(
+          `Asisten AI SIPENA berhasil menambahkan ${data.questions.length} pertanyaan untuk topik "${aiTopic}"!`
         );
-        setTimeout(() => setToast(""), 4500);
+      } else {
+        showToastMsg(data.error || "Gagal membuat soal dengan AI.", "err");
       }
     } finally {
       setGeneratingAi(false);
@@ -413,11 +418,11 @@ export default function AdminInstrumenPage() {
 
   const handleSave = async () => {
     if (!judul.trim() || questions.length === 0) {
-      alert("Judul dan minimal 1 pertanyaan wajib diisi.");
+      showToastMsg("Judul dan minimal 1 pertanyaan wajib diisi.", "err");
       return;
     }
     setSaving(true);
-    setToast("");
+    setToast(null);
     try {
       const isNew = selectedId === "new" || !selectedId;
       const url = isNew
@@ -437,36 +442,63 @@ export default function AdminInstrumenPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        setToast(data.message || "Instrumen berhasil disimpan!");
+        showToastMsg(data.message || "Instrumen berhasil disimpan!");
         await fetchInstrumen();
         if (data.instrumen) {
           selectInstrumen(data.instrumen);
         }
-        setTimeout(() => setToast(""), 5000);
       } else {
-        alert(data.error || "Gagal menyimpan instrumen.");
+        showToastMsg(data.error || "Gagal menyimpan instrumen.", "err");
       }
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDeleteInstrumen = async (id: string) => {
-    if (!window.confirm("Hapus instrumen ini beserta seluruh pertanyaannya?"))
-      return;
-    const res = await fetch(`/api/admin/instrumen/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      setSelectedId(null);
-      await fetchInstrumen();
+  const handleDeleteConfirm = async () => {
+    if (!deleteId) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/instrumen/${deleteId}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setDeleteId(null);
+        setSelectedId(null);
+        showToastMsg("Instrumen berhasil dihapus.");
+        await fetchInstrumen();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        showToastMsg(data.error || "Gagal menghapus instrumen.", "err");
+      }
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <div className="space-y-6">
       {toast && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold flex items-center gap-2">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-          <span>{toast}</span>
+        <div
+          role={toast.type === "err" ? "alert" : "status"}
+          className={`p-4 rounded-2xl border text-sm font-bold flex items-center gap-2 ${
+            toast.type === "ok"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+              : "bg-rose-50 border-rose-200 text-rose-800"
+          }`}
+        >
+          {toast.type === "ok" ? (
+            <CheckCircle2
+              className="w-5 h-5 text-emerald-700 shrink-0"
+              aria-hidden="true"
+            />
+          ) : (
+            <AlertCircle
+              className="w-5 h-5 text-rose-700 shrink-0"
+              aria-hidden="true"
+            />
+          )}
+          <span>{toast.msg}</span>
         </div>
       )}
 
@@ -475,15 +507,15 @@ export default function AdminInstrumenPage() {
         <div className="lg:col-span-4 space-y-4">
           <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-card">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-display font-bold text-slate-900 text-base">
-                Daftar Instrumen
-              </h3>
+              <h2 className="font-display font-bold text-slate-900 text-base">
+                Master Template Instrumen &amp; Versi
+              </h2>
               <button
                 type="button"
                 onClick={handleStartNew}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sora-500 hover:bg-sora-600 text-white text-xs font-bold transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sora-700 hover:bg-sora-800 text-white text-xs font-bold transition"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 Baru
               </button>
             </div>
@@ -492,65 +524,77 @@ export default function AdminInstrumenPage() {
               {list.map((item) => {
                 const isSelected = selectedId === item.id;
                 return (
-                  <div
+                  <button
                     key={item.id}
+                    type="button"
+                    aria-pressed={isSelected}
                     onClick={() => selectInstrumen(item)}
-                    className={`p-3.5 rounded-2xl border cursor-pointer transition ${
+                    className={`w-full text-left p-3.5 rounded-2xl border transition ${
                       isSelected
-                        ? "bg-sora-50/90 border-sora-400 shadow-sm"
-                        : "bg-slate-50/70 border-slate-200 hover:bg-white"
+                        ? "bg-sora-50/90 border-sora-600 shadow-sm"
+                        : "bg-slate-50/70 border-slate-300 hover:bg-white"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                        className={`px-2 py-0.5 rounded-full text-xs font-extrabold uppercase ${
                           item.status === "aktif"
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-amber-100 text-amber-700"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-amber-100 text-amber-800"
                         }`}
                       >
                         {item.status} • v{item.versi}
                       </span>
-                      <span className="text-[11px] text-slate-400 font-semibold">
+                      <span className="text-xs text-slate-600 font-semibold">
                         {item.pertanyaan.length} soal
                       </span>
                     </div>
-                    <h4 className="font-bold text-sm text-slate-900 line-clamp-1">
+                    <h3 className="font-bold text-sm text-slate-900 line-clamp-1">
                       {item.judul}
-                    </h4>
-                    <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">
+                    </h3>
+                    <p className="text-xs text-slate-600 line-clamp-2 mt-0.5">
                       {item.deskripsi}
                     </p>
-                  </div>
+                  </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Box Buat Pertanyaan dengan AI (PRD Bagian 5.3) */}
+          {/* Box Buat Pertanyaan dengan AI */}
           <div className="bg-gradient-to-br from-sora-50 via-white to-sakura-50 rounded-3xl border border-sora-200 p-5 shadow-pastel space-y-3">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sakura-100 text-sakura-700 text-xs font-bold">
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               Asisten Pembuat Soal AI
             </div>
-            <h4 className="font-display font-bold text-slate-900 text-sm">
+            <h2 className="font-display font-bold text-slate-900 text-sm">
               Buat Pertanyaan dengan Asisten AI SIPENA
-            </h4>
+            </h2>
             <p className="text-xs text-slate-600">
-              Masukkan topik supervisi, Asisten AI akan menyarankan butir indikator lengkap dengan aspek & bobotnya.
+              Masukkan topik supervisi, Asisten AI akan menyarankan butir indikator lengkap dengan aspek &amp; bobotnya.
             </p>
-            <input
-              type="text"
-              value={aiTopic}
-              onChange={(e) => setAiTopic(e.target.value)}
-              placeholder="Contoh: Pembelajaran Berdiferensiasi & AI"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-sora-200 bg-white text-xs"
-            />
+            <div>
+              <label htmlFor="ai-topic-input" className="visually-hidden">
+                Topik supervisi untuk generator AI
+              </label>
+              <input
+                id="ai-topic-input"
+                type="text"
+                value={aiTopic}
+                onChange={(e) => setAiTopic(e.target.value)}
+                placeholder="Contoh: Pembelajaran Berdiferensiasi & AI"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-400 bg-white text-xs"
+              />
+            </div>
             <div className="flex items-center gap-2">
+              <label htmlFor="ai-count-select" className="visually-hidden">
+                Jumlah pertanyaan AI
+              </label>
               <select
+                id="ai-count-select"
                 value={aiCount}
                 onChange={(e) => setAiCount(Number(e.target.value))}
-                className="px-3 py-2 rounded-xl border border-sora-200 bg-white text-xs font-semibold"
+                className="px-3 py-2 rounded-xl border border-slate-400 bg-white text-xs font-semibold"
               >
                 <option value={3}>3 Pertanyaan</option>
                 <option value={5}>5 Pertanyaan</option>
@@ -560,9 +604,9 @@ export default function AdminInstrumenPage() {
                 type="button"
                 onClick={handleGenerateWithAI}
                 disabled={generatingAi}
-                className="flex-1 py-2 rounded-xl bg-gradient-to-r from-sora-500 to-sakura-500 text-white text-xs font-bold shadow-sm hover:opacity-95 transition"
+                className="flex-1 py-2 rounded-xl bg-gradient-to-r from-sora-700 to-sakura-600 text-white text-xs font-bold shadow-sm hover:opacity-95 transition"
               >
-                {generatingAi ? "Menyusun..." : "✨ Sarankan Soal AI"}
+                {generatingAi ? "Menyusun..." : "Sarankan Soal AI"}
               </button>
             </div>
           </div>
@@ -573,31 +617,31 @@ export default function AdminInstrumenPage() {
           <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div className="flex items-center gap-2">
-                <FileEdit className="w-5 h-5 text-sora-600" />
-                <h3 className="font-display font-bold text-lg text-slate-900">
+                <FileEdit className="w-5 h-5 text-sora-700" aria-hidden="true" />
+                <h2 className="font-display font-bold text-lg text-slate-900">
                   {selectedId === "new"
                     ? "Buat Instrumen Baru"
                     : "Editor Instrumen & Pertanyaan"}
-                </h3>
+                </h2>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setPreviewOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sora-200 bg-sora-50 text-sora-700 hover:bg-sora-100 text-xs font-bold transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sora-300 bg-sora-50 text-sora-800 hover:bg-sora-100 text-xs font-bold transition"
                 >
-                  <Eye className="w-3.5 h-3.5" />
+                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                   Pratinjau Sisi Guru
                 </button>
                 {selectedId && selectedId !== "new" && (
                   <button
                     type="button"
-                    onClick={() => handleDeleteInstrumen(selectedId)}
-                    className="p-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50"
-                    title="Hapus Instrumen"
+                    onClick={() => setDeleteId(selectedId)}
+                    aria-label={`Hapus instrumen ${judul}`}
+                    className="p-2 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 )}
                 <button
@@ -606,7 +650,7 @@ export default function AdminInstrumenPage() {
                   disabled={saving}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition"
                 >
-                  <Save className="w-3.5 h-3.5" />
+                  <Save className="w-3.5 h-3.5" aria-hidden="true" />
                   {saving ? "Menyimpan..." : "Simpan Instrumen"}
                 </button>
               </div>
@@ -615,26 +659,34 @@ export default function AdminInstrumenPage() {
             {/* Metadata Instrumen */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="md:col-span-3">
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label
+                  htmlFor="ins-judul-input"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
                   Judul Instrumen Supervisi
                 </label>
                 <input
+                  id="ins-judul-input"
                   type="text"
                   value={judul}
                   onChange={(e) => setJudul(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-400 text-sm font-semibold"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label
+                  htmlFor="ins-status-select"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
                   Status
                 </label>
                 <select
+                  id="ins-status-select"
                   value={status}
                   onChange={(e) =>
                     setStatus(e.target.value as "aktif" | "draft" | "arsip")
                   }
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white font-semibold"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-400 text-sm bg-white font-semibold"
                 >
                   <option value="aktif">Aktif</option>
                   <option value="draft">Draft</option>
@@ -644,49 +696,53 @@ export default function AdminInstrumenPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Deskripsi & Petunjuk Pengisian
+              <label
+                htmlFor="ins-deskripsi-input"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Deskripsi &amp; Petunjuk Pengisian
               </label>
               <textarea
+                id="ins-deskripsi-input"
                 rows={2}
                 value={deskripsi}
                 onChange={(e) => setDeskripsi(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-400 text-xs"
               />
             </div>
 
-            <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-[11px] text-amber-800 font-medium">
-              💡 <strong>Fitur Versi Otomatis (PRD 5.3):</strong> Apabila instrumen ini sudah pernah diisi oleh guru, menyimpan perubahan pertanyaan akan otomatis membuat <strong>Versi Baru (v+1)</strong> sehingga jawaban guru pada versi lama tetap utuh.
+            <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900 font-medium">
+              <strong>Fitur Versi Otomatis (PRD 5.3):</strong> Apabila instrumen ini sudah pernah diisi oleh guru, menyimpan perubahan pertanyaan akan otomatis membuat <strong>Versi Baru (v+1)</strong> sehingga jawaban guru pada versi lama tetap utuh.
             </div>
           </div>
 
-          {/* Daftar Pertanyaan (Drag & Drop + Reorder + Duplikasi) */}
+          {/* Daftar Pertanyaan */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-display font-bold text-sm text-slate-800">
+              <h3 className="font-display font-bold text-sm text-slate-900">
                 Daftar Butir Pertanyaan ({questions.length} Soal)
-              </h4>
+              </h3>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleLoadTemplatePDF}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sakura-200 bg-sakura-50 hover:bg-sakura-100 text-sakura-700 text-xs font-bold shadow-xs transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sakura-200 bg-sakura-50 hover:bg-sakura-100 text-sakura-700 text-xs font-bold shadow-sm transition"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                   Muat 20 Indikator Standar Kurikulum Merdeka (PDF)
                 </button>
                 <button
                   type="button"
                   onClick={addQuestion}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sora-500 hover:bg-sora-600 text-white text-xs font-bold shadow-sm transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sora-700 hover:bg-sora-800 text-white text-xs font-bold shadow-sm transition"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   Tambah Pertanyaan
                 </button>
               </div>
             </div>
 
-            {/* Ringkasan 4 Aspek Penilaian sesuai Dokumen PDF */}
+            {/* Ringkasan 4 Aspek Penilaian */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {[
                 { label: "Pembukaan Pembelajaran", kode: "Aspek 1" },
@@ -698,15 +754,15 @@ export default function AdminInstrumenPage() {
                 return (
                   <div
                     key={asp.label}
-                    className="p-3 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex flex-col justify-between"
+                    className="p-3 rounded-2xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between"
                   >
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-sora-600">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-sora-700">
                       {asp.kode}
                     </span>
                     <p className="text-xs font-bold text-slate-800 line-clamp-1 mt-0.5">
                       {asp.label}
                     </p>
-                    <span className="text-[11px] text-slate-500 font-semibold mt-1">
+                    <span className="text-xs text-slate-600 font-semibold mt-1">
                       {count} Butir Indikator
                     </span>
                   </div>
@@ -721,17 +777,20 @@ export default function AdminInstrumenPage() {
                 onDragStart={() => setDragIdx(idx)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => handleDrop(idx)}
-                className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs space-y-3 hover:border-sora-300 transition"
+                className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3 hover:border-sora-300 transition"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="cursor-grab text-slate-400 hover:text-slate-600">
+                    <span
+                      aria-hidden="true"
+                      className="cursor-grab text-slate-500 hover:text-slate-700"
+                    >
                       <GripVertical className="w-4 h-4" />
                     </span>
                     <span className="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">
                       #{idx + 1}
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-lg bg-sora-50 border border-sora-200 text-xs font-bold text-sora-700">
+                    <span className="px-2.5 py-0.5 rounded-lg bg-sora-50 border border-sora-200 text-xs font-bold text-sora-800">
                       Aspek: {q.aspek}
                     </span>
                   </div>
@@ -741,41 +800,45 @@ export default function AdminInstrumenPage() {
                       type="button"
                       onClick={() => moveQuestion(idx, -1)}
                       disabled={idx === 0}
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 disabled:opacity-30"
-                      title="Geser Naik"
+                      aria-label={`Geser naik indikator nomor ${idx + 1}`}
+                      className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30"
                     >
-                      <ArrowUp className="w-3.5 h-3.5" />
+                      <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       onClick={() => moveQuestion(idx, 1)}
                       disabled={idx === questions.length - 1}
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 disabled:opacity-30"
-                      title="Geser Turun"
+                      aria-label={`Geser turun indikator nomor ${idx + 1}`}
+                      className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-30"
                     >
-                      <ArrowDown className="w-3.5 h-3.5" />
+                      <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       onClick={() => duplicateQuestion(idx)}
-                      className="p-1.5 rounded-lg text-sora-600 hover:bg-sora-50"
-                      title="Duplikasi Pertanyaan"
+                      aria-label={`Duplikasi indikator nomor ${idx + 1}`}
+                      className="p-1.5 rounded-lg text-sora-700 hover:bg-sora-50"
                     >
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       onClick={() => removeQuestion(idx)}
-                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50"
-                      title="Hapus Pertanyaan"
+                      aria-label={`Hapus indikator nomor ${idx + 1}`}
+                      className="p-1.5 rounded-lg text-rose-700 hover:bg-rose-50"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
 
                 <div>
+                  <label htmlFor={`q-teks-${idx}`} className="visually-hidden">
+                    Teks indikator nomor {idx + 1}
+                  </label>
                   <input
+                    id={`q-teks-${idx}`}
                     type="text"
                     value={q.teks}
                     onChange={(e) => {
@@ -784,16 +847,20 @@ export default function AdminInstrumenPage() {
                       setQuestions(next);
                     }}
                     placeholder="Tulis teks pertanyaan instrumen supervisi..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-400 text-sm font-medium"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                    <label
+                      htmlFor={`q-tipe-${idx}`}
+                      className="block text-xs font-bold text-slate-600 mb-1"
+                    >
                       Tipe Jawaban
                     </label>
                     <select
+                      id={`q-tipe-${idx}`}
                       value={q.tipe}
                       onChange={(e) => {
                         const next = [...questions];
@@ -806,7 +873,7 @@ export default function AdminInstrumenPage() {
                         }
                         setQuestions(next);
                       }}
-                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold"
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-400 text-xs bg-white font-semibold"
                     >
                       <option value="skala">Skala Penilaian (1-4 / 1-5)</option>
                       <option value="pilihan_ganda">Pilihan Ganda</option>
@@ -817,17 +884,21 @@ export default function AdminInstrumenPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                    <label
+                      htmlFor={`q-aspek-${idx}`}
+                      className="block text-xs font-bold text-slate-600 mb-1"
+                    >
                       Aspek Penilaian (Standar PDF)
                     </label>
                     <select
+                      id={`q-aspek-${idx}`}
                       value={q.aspek}
                       onChange={(e) => {
                         const next = [...questions];
                         next[idx].aspek = e.target.value;
                         setQuestions(next);
                       }}
-                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold"
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-400 text-xs bg-white font-semibold"
                     >
                       <option value="Pembukaan Pembelajaran">
                         Aspek 1: Pembukaan Pembelajaran
@@ -853,10 +924,14 @@ export default function AdminInstrumenPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                    <label
+                      htmlFor={`q-bobot-${idx}`}
+                      className="block text-xs font-bold text-slate-600 mb-1"
+                    >
                       Bobot Nilai
                     </label>
                     <input
+                      id={`q-bobot-${idx}`}
                       type="number"
                       step="0.1"
                       min="0.1"
@@ -867,13 +942,17 @@ export default function AdminInstrumenPage() {
                         next[idx].bobot = Number(e.target.value) || 1.0;
                         setQuestions(next);
                       }}
-                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs"
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-400 text-xs"
                     />
                   </div>
 
                   <div className="flex items-end pb-1.5">
-                    <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                    <label
+                      htmlFor={`q-wajib-${idx}`}
+                      className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"
+                    >
                       <input
+                        id={`q-wajib-${idx}`}
                         type="checkbox"
                         checked={q.wajib}
                         onChange={(e) => {
@@ -881,7 +960,7 @@ export default function AdminInstrumenPage() {
                           next[idx].wajib = e.target.checked;
                           setQuestions(next);
                         }}
-                        className="rounded text-sora-600"
+                        className="rounded w-4 h-4"
                       />
                       Wajib Diisi
                     </label>
@@ -890,10 +969,14 @@ export default function AdminInstrumenPage() {
 
                 {q.tipe === "pilihan_ganda" && (
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                    <label
+                      htmlFor={`q-opsi-${idx}`}
+                      className="block text-xs font-bold text-slate-600 mb-1"
+                    >
                       Opsi Pilihan Ganda (Pisahkan dengan tanda titik koma `;`)
                     </label>
                     <input
+                      id={`q-opsi-${idx}`}
                       type="text"
                       value={q.opsi.join("; ")}
                       onChange={(e) => {
@@ -905,7 +988,7 @@ export default function AdminInstrumenPage() {
                         setQuestions(next);
                       }}
                       placeholder="Opsi 1; Opsi 2; Opsi 3"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-400 text-xs"
                     />
                   </div>
                 )}
@@ -915,89 +998,108 @@ export default function AdminInstrumenPage() {
         </div>
       </div>
 
-      {/* Modal Pratinjau Sisi Guru (PRD Bagian 5.3) */}
-      {previewOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-gradient-to-br from-sora-50 via-white to-sakura-50 rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl border border-sora-200">
-            <div className="flex items-center justify-between border-b border-sora-100 pb-3 mb-4">
-              <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-sakura-600">
-                  Pratinjau Mobile-First Guru
-                </span>
-                <h3 className="font-display font-bold text-base text-slate-900">
-                  {judul}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewOpen(false)}
-                className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-500"
+      {/* Modal Pratinjau Sisi Guru */}
+      <ModalDialog
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        titleId="modal-preview-instrumen-title"
+        className="max-w-lg bg-transparent border-0 shadow-none overflow-visible"
+      >
+        <div className="bg-gradient-to-br from-sora-50 via-white to-sakura-50 rounded-3xl w-full max-h-[85dvh] overflow-y-auto p-6 shadow-2xl border border-sora-200">
+          <div className="flex items-center justify-between border-b border-sora-100 pb-3 mb-4">
+            <div>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-sakura-700">
+                Pratinjau Mobile-First Guru
+              </span>
+              <h2
+                id="modal-preview-instrumen-title"
+                className="font-display font-bold text-base text-slate-900"
               >
-                <X className="w-4 h-4" />
-              </button>
+                {judul}
+              </h2>
             </div>
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(false)}
+              aria-label="Tutup pratinjau sisi guru"
+              className="p-2 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
 
-            <div className="space-y-3">
-              {questions.map((q, i) => (
-                <div
-                  key={i}
-                  className="bg-white rounded-2xl p-4 border border-sora-100 shadow-xs"
-                >
-                  <div className="flex items-center justify-between text-[11px] text-sora-600 font-bold mb-1">
-                    <span>
-                      Soal #{i + 1} • Aspek {q.aspek}
-                    </span>
-                    <span>Bobot {q.bobot}x</span>
-                  </div>
-                  <p className="text-sm font-bold text-slate-800 mb-2">
-                    {q.teks || "(Teks pertanyaan belum diisi)"}
-                    {q.wajib && <span className="text-rose-500 ml-1">*</span>}
-                  </p>
-                  {q.tipe === "skala" && (
-                    <div className="grid grid-cols-5 gap-1.5">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <div
-                          key={n}
-                          className="py-2 rounded-xl border border-sora-200 text-center text-xs font-bold text-sora-700 bg-sora-50/50"
-                        >
-                          {n}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {q.tipe === "ya_tidak" && (
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="py-2 rounded-xl border border-sora-200 text-center text-xs font-bold">
-                        Ya
-                      </div>
-                      <div className="py-2 rounded-xl border border-slate-200 text-center text-xs font-bold">
-                        Tidak
-                      </div>
-                    </div>
-                  )}
-                  {q.tipe === "pilihan_ganda" && (
-                    <div className="space-y-1.5">
-                      {q.opsi.map((o, idx) => (
-                        <div
-                          key={idx}
-                          className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                        >
-                          ○ {o}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {(q.tipe === "isian_singkat" || q.tipe === "esai") && (
-                    <div className="p-3 rounded-xl border border-dashed border-slate-300 text-xs text-slate-400">
-                      Area jawaban teks guru ({q.tipe})...
-                    </div>
-                  )}
+          <div className="space-y-3">
+            {questions.map((q, i) => (
+              <div
+                key={i}
+                className="bg-white rounded-2xl p-4 border border-sora-100 shadow-sm"
+              >
+                <div className="flex items-center justify-between text-xs text-sora-700 font-bold mb-1">
+                  <span>
+                    Soal #{i + 1} • Aspek {q.aspek}
+                  </span>
+                  <span>Bobot {q.bobot}x</span>
                 </div>
-              ))}
-            </div>
+                <p className="text-sm font-bold text-slate-800 mb-2">
+                  {q.teks || "(Teks pertanyaan belum diisi)"}
+                  {q.wajib && <span className="text-rose-600 ml-1">*</span>}
+                </p>
+                {q.tipe === "skala" && (
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <div
+                        key={n}
+                        className="py-2 rounded-xl border border-sora-200 text-center text-xs font-bold text-sora-800 bg-sora-50/50"
+                      >
+                        {n}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {q.tipe === "ya_tidak" && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="py-2 rounded-xl border border-sora-200 text-center text-xs font-bold">
+                      Ya
+                    </div>
+                    <div className="py-2 rounded-xl border border-slate-200 text-center text-xs font-bold">
+                      Tidak
+                    </div>
+                  </div>
+                )}
+                {q.tipe === "pilihan_ganda" && (
+                  <div className="space-y-1.5">
+                    {q.opsi.map((o, idx) => (
+                      <div
+                        key={idx}
+                        className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                      >
+                        ○ {o}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {(q.tipe === "isian_singkat" || q.tipe === "esai") && (
+                  <div className="p-3 rounded-xl border border-dashed border-slate-400 text-xs text-slate-600">
+                    Area jawaban teks guru ({q.tipe})...
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         </div>
-      )}
+      </ModalDialog>
+
+      <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Hapus Instrumen Supervisi?"
+        message="Instrumen ini beserta seluruh pertanyaannya akan dihapus permanen."
+        confirmLabel="Ya, Hapus Instrumen"
+        cancelLabel="Batal"
+        destructive
+        busy={deleting}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setDeleteId(null)}
+      />
     </div>
   );
 }

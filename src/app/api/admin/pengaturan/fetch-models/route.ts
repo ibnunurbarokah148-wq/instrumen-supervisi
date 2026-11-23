@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminIT } from "@/lib/auth";
 import { getAllSettingsDecrypted } from "@/lib/settings";
 
 export interface ProviderModelInfo {
@@ -12,7 +12,7 @@ export interface ProviderModelInfo {
 }
 
 export async function POST(req: NextRequest) {
-  const { error } = await requireAdmin();
+  const { error } = await requireAdminIT();
   if (error) return error;
 
   try {

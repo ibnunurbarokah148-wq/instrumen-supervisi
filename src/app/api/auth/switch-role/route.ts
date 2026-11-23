@@ -3,7 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import {
   COOKIE_NAME,
-  isSupervisorRole,
+  getDashboardPathByRole,
+  SESSION_COOKIE_OPTIONS,
   signToken,
   UserRole,
 } from "@/lib/auth";
@@ -11,13 +12,13 @@ import { ensureSeeded } from "@/lib/seed-data";
 import { logActivity } from "@/lib/settings";
 
 const SwitchSchema = z.object({
-  role: z.enum(["guru", "kepala_sekolah", "pengawas", "admin"]),
+  role: z.enum(["guru", "kepala_sekolah", "admin"]),
   userId: z.string().optional(),
 });
 
 /**
- * Endpoint demo 1-klik untuk berpindah antar 4 peran SIPENA
- * (Guru, Kepala Sekolah, Pengawas Sekolah, Admin Sistem).
+ * Endpoint demo 1-klik untuk berpindah antar 3 peran SIPENA
+ * (Guru, Kepala Sekolah, Admin IT).
  */
 export async function POST(req: NextRequest) {
   try {
@@ -69,7 +70,7 @@ export async function POST(req: NextRequest) {
       detail: `Berpindah sesi cepat ke peran ${resolvedRole.toUpperCase()} (${user.nama})`,
     });
 
-    const redirectTo = isSupervisorRole(resolvedRole) ? "/admin" : "/guru";
+    const redirectTo = getDashboardPathByRole(resolvedRole);
 
     const res = NextResponse.json({
       success: true,
@@ -83,12 +84,7 @@ export async function POST(req: NextRequest) {
       redirectTo,
     });
 
-    res.cookies.set(COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    res.cookies.set(COOKIE_NAME, token, SESSION_COOKIE_OPTIONS);
 
     return res;
   } catch (err: unknown) {

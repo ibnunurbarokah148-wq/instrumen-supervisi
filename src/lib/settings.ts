@@ -12,7 +12,8 @@ export type SettingKey =
   | "shiroko_enabled"
   | "ai_system_prompt"
   | "ai_rubrik_json"
-  | "dokumen_template_json";
+  | "dokumen_template_json"
+  | "profil_sekolah_json";
 
 export const SECRET_KEYS = new Set(["openai_api_key", "shiroko_secret"]);
 
@@ -38,6 +39,12 @@ Keluaran WAJIB berupa HANYA objek JSON valid sesuai skema berikut tanpa teks/mar
 export const DEFAULT_RUBRIK_JSON = JSON.stringify(
   {
     skalaMaksimal: 100,
+    bobotAspek: {
+      "Pembukaan Pembelajaran": 20,
+      "Kegiatan Inti": 40,
+      "Asesmen dan Penutup": 25,
+      "Pemanfaatan Teknologi Informasi": 15,
+    },
     predikat: [
       {
         label: "Amat Baik",
@@ -61,10 +68,28 @@ export const DEFAULT_RUBRIK_JSON = JSON.stringify(
         label: "Kurang",
         minSkor: 0,
         deskripsi:
-          "Memerlukan supervisi klinis lanjutan dan pembinaan intensif oleh Kepala Sekolah serta Pengawas Pembina.",
+          "Memerlukan supervisi klinis lanjutan dan pembinaan intensif oleh Kepala Sekolah.",
       },
     ],
     isiNilaiDokumenOtomatis: true,
+  },
+  null,
+  2
+);
+
+export const DEFAULT_PROFIL_SEKOLAH_JSON = JSON.stringify(
+  {
+    namaSekolah: "SDN 01 Menteng Jakarta Pusat",
+    npsn: "20108342",
+    akreditasi: "A (Unggul)",
+    alamat: "Jl. Besuki No. 4, RT.3/RW.5, Menteng, Jakarta Pusat",
+    kecamatan: "Menteng",
+    kota: "Jakarta Pusat",
+    jenjang: "SD",
+    emailSekolah: "tatausaha@sdn01menteng.sch.id",
+    telepon: "(021) 3192-4510",
+    namaKepsek: "Dr. Hj. Ratna Kusuma, M.Pd.",
+    nipKepsek: "19720415 199802 2 001",
   },
   null,
   2
@@ -84,9 +109,6 @@ export const DEFAULT_TEMPLATE_DOKUMEN_JSON = JSON.stringify(
     namaSupervisor: "Dr. Hj. Ratna Kusuma, M.Pd.",
     nipSupervisor: "19720415 199802 2 001",
     jabatanSupervisor: "Kepala Sekolah / Supervisor Akademik",
-    namaPengawas: "Drs. H. Bambang Sudibyo, M.Pd.",
-    nipPengawas: "19680512 199303 1 004",
-    jabatanPengawas: "Pengawas Sekolah Pembina",
     isiTemplate: `Berdasarkan pelaksanaan supervisi akademik pada tanggal {{tanggal}}, berikut disampaikan berita acara & laporan hasil evaluasi bagi {{nama_guru}}:\n\nSkor Akhir Tervalidasi: {{skor_total}} ({{predikat}})\n\nRingkasan Temuan Substantif:\n{{kesimpulan}}\n\nTabel Capaian Per Aspek:\n{{tabel_aspek}}\n\nRekomendasi Pembinaan & Tindak Lanjut:\n{{saran}}`,
   },
   null,
@@ -107,10 +129,11 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   shiroko_secret: process.env.SHIROKO_BOT_SECRET || "shiroko-secret-key-2026",
   shiroko_enabled: "false",
 
-  // AI Assessment & Templates
+  // AI Assessment, Templates & School Profile
   ai_system_prompt: DEFAULT_SYSTEM_PROMPT,
   ai_rubrik_json: DEFAULT_RUBRIK_JSON,
   dokumen_template_json: DEFAULT_TEMPLATE_DOKUMEN_JSON,
+  profil_sekolah_json: DEFAULT_PROFIL_SEKOLAH_JSON,
 };
 
 export async function getAllSettingsDecrypted(): Promise<
@@ -191,7 +214,9 @@ export function getPredikatFromSkor(
   try {
     const parsed = JSON.parse(rubrikJsonStr || DEFAULT_RUBRIK_JSON);
     if (Array.isArray(parsed.predikat)) {
-      const sorted = [...parsed.predikat].sort((a, b) => b.minSkor - a.minSkor);
+      const sorted = (
+        parsed.predikat as Array<{ minSkor: number; label: string }>
+      ).toSorted((a, b) => b.minSkor - a.minSkor);
       for (const p of sorted) {
         if (skor >= Number(p.minSkor)) return p.label;
       }
@@ -205,11 +230,35 @@ export function getPredikatFromSkor(
   return "Kurang";
 }
 
+export function getBobotAspekFromRubrik(
+  rubrikJsonStr?: string
+): Record<string, number> {
+  const defaults: Record<string, number> = {
+    "Pembukaan Pembelajaran": 20,
+    "Kegiatan Inti": 40,
+    "Asesmen dan Penutup": 25,
+    "Pemanfaatan Teknologi Informasi": 15,
+  };
+  try {
+    const parsed = JSON.parse(rubrikJsonStr || DEFAULT_RUBRIK_JSON);
+    if (parsed && typeof parsed.bobotAspek === "object" && parsed.bobotAspek) {
+      return { ...defaults, ...parsed.bobotAspek };
+    }
+  } catch {
+    // fallback
+  }
+  return defaults;
+}
+
 export async function logActivity(params: {
   userId?: string | null;
   namaUser?: string | null;
   role?: string | null;
   aksi: string;
+  entitas?: string | null;
+  entitasId?: string | null;
+  nilaiLama?: string | null;
+  nilaiBaru?: string | null;
   detail: string;
 }) {
   try {
@@ -219,7 +268,39 @@ export async function logActivity(params: {
         namaUser: params.namaUser || "Sistem",
         role: params.role || "system",
         aksi: params.aksi,
+        entitas: params.entitas || null,
+        entitasId: params.entitasId || null,
+        nilaiLama: params.nilaiLama || null,
+        nilaiBaru: params.nilaiBaru || null,
         detail: params.detail,
+      },
+    });
+  } catch {
+    // Non-blocking log
+  }
+}
+
+export async function logIntegration(params: {
+  layanan: string;
+  event: string;
+  referensiId?: string | null;
+  status: "berhasil" | "gagal";
+  ringkasanPayload: string;
+  payloadJSON?: string;
+  pesan: string;
+  percobaan?: number;
+}) {
+  try {
+    await prisma.logIntegrasi.create({
+      data: {
+        layanan: params.layanan,
+        event: params.event,
+        referensiId: params.referensiId || null,
+        status: params.status,
+        percobaan: params.percobaan ?? 1,
+        ringkasanPayload: params.ringkasanPayload,
+        payloadJSON: params.payloadJSON || "{}",
+        pesan: params.pesan,
       },
     });
   } catch {

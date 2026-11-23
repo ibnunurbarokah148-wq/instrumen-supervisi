@@ -6,31 +6,224 @@
   :root {
     --background: 210 50% 98%;
     --foreground: 222 47% 11%;
+    color-scheme: light;
+    accent-color: #0363a1;
+    --scrollbar-thumb: #475569;
+    --scrollbar-thumb-hover: #334155;
+    --scrollbar-track: #f1f5f9;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    scrollbar-width: auto;
+    --target-size: 24px;
+  }
+
+  @media (pointer: coarse) {
+    :root {
+      --target-size: 44px;
+    }
+  }
+
+  html {
+    scroll-padding-top: 5.5rem;
+  }
+
+  @media (max-width: 639px) {
+    html {
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+    }
   }
 
   body {
     @apply bg-slate-50 text-slate-800 antialiased selection:bg-sakura-200 selection:text-sakura-700;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3,
+  th {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid #0363a1;
+    outline-offset: 2px;
+  }
+
+  :where(
+      button,
+      select,
+      input:not([type="checkbox"], [type="radio"]),
+      nav a
+    ) {
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
   }
 }
 
-/* Custom scrollbar halus */
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-::-webkit-scrollbar-thumb {
-  background: #bae3fd;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #38b5f7;
+/* Legacy scrollbar fallback for older WebKit/Blink browsers */
+@supports not (scrollbar-color: auto) {
+  :root {
+    scrollbar-width: auto;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+  }
 }
 
+/* Prevent iOS Safari auto-zoom on narrow/touch form controls */
+@media (pointer: coarse), (max-width: 640px) {
+  input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"]),
+  select,
+  textarea {
+    font-size: max(1rem, 1em);
+  }
+}
+
+/* Post-interaction form validation feedback */
+:is(input:not([type="range"]), select, textarea):is(
+    :user-invalid,
+    .user-invalid-fallback
+  ) {
+  border-color: #b91c1c;
+  background-color: #fef2f2;
+}
+
+/* Native modal dialog containment & backdrop (zero specificity so Tailwind utilities win) */
+:where(dialog.sipena-dialog) {
+  margin: auto;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 1.5rem;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 25px 50px -12px rgb(15 23 42 / 0.25);
+  width: calc(100dvw - 2rem);
+  max-width: 32rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+:where(dialog.sipena-dialog[open]) {
+  display: flex;
+  flex-direction: column;
+}
+
+:where(dialog.sipena-dialog:modal) {
+  overscroll-behavior: contain;
+}
+
+:where(dialog.sipena-dialog)::backdrop {
+  background: rgb(15 23 42 / 0.65);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Native <progress> styling (vendor pseudo-elements kept in separate rules) */
+progress.sipena-progress {
+  --progress-track: #e2e8f0;
+  --progress-fill: #027cc6;
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  border-radius: 9999px;
+  background: var(--progress-track);
+  display: block;
+  inline-size: 100%;
+  block-size: 0.5rem;
+}
+
+progress.sipena-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.sipena-progress::-webkit-progress-value {
+  background: var(--progress-fill);
+  border-radius: 9999px;
+  transition: inline-size 0.3s ease;
+}
+
+progress.sipena-progress::-moz-progress-bar {
+  background: var(--progress-fill);
+  border-radius: 9999px;
+}
+
+@media (forced-colors: active) {
+  progress.sipena-progress {
+    border: 1px solid ButtonBorder;
+    --progress-track: Canvas;
+    --progress-fill: Highlight;
+  }
+}
+
+/* Accessible visually hidden & skip-link utilities */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  box-shadow: 0 10px 25px rgb(15 23 42 / 0.25);
+}
+
+/* Scrollable responsive table region & sticky headers */
+.table-region {
+  container-type: inline-size;
+}
+
+.table-region thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+/* Reduced-motion-safe floating animation */
 @keyframes floatSlow {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0px);
   }
   50% {
@@ -38,6 +231,8 @@
   }
 }
 
-.animate-float {
-  animation: floatSlow 3.5s ease-in-out infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .animate-float {
+    animation: floatSlow 3.5s ease-in-out infinite;
+  }
 }

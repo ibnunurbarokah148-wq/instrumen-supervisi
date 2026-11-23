@@ -15,9 +15,15 @@ export function getStatusBadgeInfo(status: string, disahkan?: boolean) {
   switch (status) {
     case "tindak_lanjut":
       return {
-        label: "RTL Pengawas Aktif",
+        label: "Refleksi & RTL Aktif",
         cls: "bg-indigo-100 text-indigo-800 border-indigo-200",
         stepIndex: 5,
+      };
+    case "menunggu_pengesahan":
+      return {
+        label: "Menunggu Pengesahan Kepsek",
+        cls: "bg-teal-100 text-teal-800 border-teal-200",
+        stepIndex: 3,
       };
     case "selesai":
       return disahkan
@@ -58,7 +64,7 @@ export function getStatusBadgeInfo(status: string, disahkan?: boolean) {
     default:
       return {
         label: "Belum Dikerjakan",
-        cls: "bg-slate-100 text-slate-600 border-slate-200",
+        cls: "bg-slate-100 text-slate-700 border-slate-200",
         stepIndex: 0,
       };
   }
@@ -79,7 +85,9 @@ export function WorkflowStepper({
       ? 4
       : status === "selesai" && disahkan
       ? 3
-      : status === "dalam_penilaian" || (status === "selesai" && !disahkan)
+      : status === "dalam_penilaian" ||
+        status === "menunggu_pengesahan" ||
+        (status === "selesai" && !disahkan)
       ? 2
       : status === "menunggu_verifikasi" || isRevisi
       ? 1
@@ -105,19 +113,22 @@ export function WorkflowStepper({
     },
     {
       title: "4. Disahkan (Immutable)",
-      sub: "Dikunci Kepsek & masuk ke Pengawas",
+      sub: "Dikunci resmi Kepala Sekolah (2 pihak)",
       icon: ShieldCheck,
     },
     {
-      title: "5. RTL Pengawas",
-      sub: "Rencana Tindak Lanjut & Pembinaan",
+      title: "5. Refleksi & RTL",
+      sub: "Refleksi Guru & RTL Kepala Sekolah",
       icon: Target,
     },
   ];
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-      <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+    <nav
+      aria-label="Tahapan alur supervisi"
+      className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"
+    >
+      <ol className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
         {steps.map((st, idx) => {
           const Icon = st.icon;
           const isCompleted = idx < activeStep;
@@ -125,27 +136,29 @@ export function WorkflowStepper({
           const isErrorStep = isRevisi && idx === 1;
 
           return (
-            <div
+            <li
               key={st.title}
+              aria-current={isCurrent ? "step" : undefined}
               className={`rounded-xl p-3 border transition flex items-start gap-2.5 ${
                 isErrorStep
-                  ? "bg-rose-50 border-rose-300 text-rose-800"
+                  ? "bg-rose-50 border-rose-300 text-rose-900"
                   : isCurrent
-                  ? "bg-blue-50 border-blue-400 text-blue-900 shadow-xs"
+                  ? "bg-blue-50 border-blue-500 text-blue-950 shadow-sm"
                   : isCompleted
-                  ? "bg-emerald-50/70 border-emerald-200 text-emerald-800"
-                  : "bg-slate-50/60 border-slate-200 text-slate-400"
+                  ? "bg-emerald-50/70 border-emerald-300 text-emerald-900"
+                  : "bg-slate-50 border-slate-300 text-slate-600"
               }`}
             >
               <div
+                aria-hidden="true"
                 className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                   isErrorStep
                     ? "bg-rose-600 text-white"
                     : isCurrent
-                    ? "bg-blue-600 text-white"
+                    ? "bg-blue-700 text-white"
                     : isCompleted
-                    ? "bg-emerald-600 text-white"
-                    : "bg-slate-200 text-slate-500"
+                    ? "bg-emerald-700 text-white"
+                    : "bg-slate-200 text-slate-700"
                 }`}
               >
                 {isCompleted ? (
@@ -155,17 +168,17 @@ export function WorkflowStepper({
                 )}
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] font-extrabold leading-tight">
+                <p className="text-xs font-extrabold leading-tight">
                   {st.title}
                 </p>
-                <p className="text-[10px] leading-snug mt-0.5 opacity-85">
+                <p className="text-xs leading-snug mt-0.5 opacity-90">
                   {st.sub}
                 </p>
               </div>
-            </div>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ol>
+    </nav>
   );
 }

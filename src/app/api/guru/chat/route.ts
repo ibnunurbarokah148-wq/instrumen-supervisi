@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
 - Kesimpulan: ${h.kesimpulan}
 - Saran Pembinaan: ${h.sarannyaJSON}
 - Catatan Kepala Sekolah: ${h.catatanAdmin || "-"}
-- Rencana Tindak Lanjut (RTL) Pengawas: ${h.rtlRekomendasi || "Belum ditetapkan"} (Target: ${h.rtlTarget || "-"}, Tenggat: ${h.rtlTenggat || "-"})
+- Rencana Tindak Lanjut (RTL) Kepala Sekolah: ${h.rtlRekomendasi || "Belum ditetapkan"} (Target: ${h.rtlTarget || "-"}, Tenggat: ${h.rtlTenggat || "-"})
 Jawab secara terstruktur dalam Bahasa Indonesia baku tanpa istilah anime atau slang.`,
         },
         {
@@ -101,7 +101,7 @@ Jawab secara terstruktur dalam Bahasa Indonesia baku tanpa istilah anime atau sl
     return NextResponse.json({
       reply:
         completion.choices[0]?.message?.content ||
-        "Terima kasih. Silakan fokuskan tindak lanjut pada indikator prioritas sesuai catatan Kepala Sekolah dan Pengawas Pembina.",
+        "Terima kasih. Silakan fokuskan tindak lanjut pada indikator prioritas sesuai catatan dan RTL Kepala Sekolah.",
     });
   } catch (err: unknown) {
     return NextResponse.json(
