@@ -453,7 +453,7 @@ export default function AdminDatabasePage() {
         onCancel={() => setConfirmReset(false)}
         onConfirm={handleResetDemo}
         title="Muat Ulang Data Contoh Demo 3-Role?"
-        message="Fitur ini hanya aktif pada mode pengembangan/demo dan akan me-reset ulang data contoh SIPENA 3 peran."
+        message="Fitur ini hanya aktif pada mode pengembangan/demo dan akan me-reset ulang data contoh GO SUPERVISI 3 peran."
         confirmLabel="Ya, Muat Ulang Demo"
         destructive
       />

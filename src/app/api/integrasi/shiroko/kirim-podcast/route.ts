@@ -167,7 +167,7 @@ export async function POST(req: NextRequest) {
     const pdfBase64 = pdfBuffer.toString("base64");
 
     const caption =
-      `📋 *LAPORAN RESMI SUPERVISI AKADEMIK (SIPENA)*\n\n` +
+      `📋 *LAPORAN RESMI SUPERVISI AKADEMIK (GO SUPERVISI)*\n\n` +
       `Guru: *${guru.nama}*\n` +
       `Instrumen: *${hasil.penugasan.instrumen.judul}*\n` +
       `Nilai Akhir: *${hasil.skorTotal} / 100 (${hasil.predikat})*\n` +

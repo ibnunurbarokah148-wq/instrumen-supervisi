@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
     return new NextResponse(csvContent, {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="Backup_Rekap_Supervisi_SIPENA.csv"`,
+        "Content-Disposition": `attachment; filename="Backup_Rekap_Supervisi_GO_SUPERVISI.csv"`,
       },
     });
   }
@@ -119,7 +119,7 @@ export async function GET(req: NextRequest) {
     return new NextResponse(JSON.stringify(bundle, null, 2), {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
-        "Content-Disposition": `attachment; filename="SIPENA_Backup_${new Date()
+        "Content-Disposition": `attachment; filename="GO_SUPERVISI_Backup_${new Date()
           .toISOString()
           .slice(0, 10)}.json"`,
       },
@@ -287,11 +287,11 @@ export async function POST(req: NextRequest) {
         role: "admin",
         aksi: "RESET_DATA_DEMO",
         entitas: "database",
-        detail: "Admin IT memuat ulang seluruh data contoh SIPENA 3-Role",
+        detail: "Admin IT memuat ulang seluruh data contoh GO SUPERVISI 3-Role",
       });
       return NextResponse.json({
         success: true,
-        message: "Data contoh (Demo SIPENA 3-Role) berhasil dimuat ulang!",
+        message: "Data contoh (Demo GO SUPERVISI 3-Role) berhasil dimuat ulang!",
       });
     }
 

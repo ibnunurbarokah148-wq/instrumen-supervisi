@@ -25,8 +25,8 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: {
     default:
-      "SIPENA • Sistem Informasi Supervisi & Evaluasi Akademik Berbasis AI",
-    template: "%s | SIPENA",
+      "GO SUPERVISI • Sistem Informasi Supervisi & Evaluasi Akademik Berbasis AI",
+    template: "%s | GO SUPERVISI",
   },
   description:
     "Platform Supervisi Akademik End-to-End (Guru, Kepala Sekolah, Admin IT) terintegrasi Asisten AI Co-Evaluator & Bot WhatsApp",

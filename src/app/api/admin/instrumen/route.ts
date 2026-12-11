@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
         namaUser: session.nama,
         role: session.role,
         aksi: "AI_GENERATE_PERTANYAAN",
-        detail: `Asisten AI SIPENA menyusun ${questions.length} saran indikator untuk topik "${topik}"`,
+        detail: `Asisten AI GO SUPERVISI menyusun ${questions.length} saran indikator untuk topik "${topik}"`,
       });
       return NextResponse.json({ success: true, questions });
     }

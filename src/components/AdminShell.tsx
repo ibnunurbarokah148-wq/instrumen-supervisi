@@ -120,7 +120,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const currentPageTitle =
     ADMIN_NAV.find((n) =>
       n.href === "/admin" ? pathname === "/admin" : pathname.startsWith(n.href)
-    )?.label || "Panel Kendali Supervisi SIPENA";
+    )?.label || "Panel Kendali Supervisi GO SUPERVISI";
 
   const isMobileDrawerOpen = !isDesktop && sidebarOpen;
 
@@ -161,7 +161,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   Konsol Admin IT
                 </div>
                 <p className="font-display font-bold text-base text-slate-900 leading-tight mt-0.5">
-                  SIPENA Infrastruktur
+                  GO SUPERVISI Infrastruktur
                 </p>
                 <p className="text-xs text-slate-600">
                   {getRoleDisplay(user?.role)}
@@ -265,7 +265,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 {currentPageTitle}
               </h1>
               <p className="text-xs text-slate-600 hidden sm:block">
-                SIPENA — Sistem Informasi Supervisi & Evaluasi Akademik (AI Co-Evaluator & Bot WA)
+                GO SUPERVISI — Sistem Informasi Supervisi & Evaluasi Akademik (AI Co-Evaluator & Bot WA)
               </p>
             </div>
           </div>
@@ -277,7 +277,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 className="w-2 h-2 rounded-full bg-emerald-600"
                 aria-hidden="true"
               />
-              SIPENA Aktif
+              GO SUPERVISI Aktif
             </span>
           </div>
         </header>

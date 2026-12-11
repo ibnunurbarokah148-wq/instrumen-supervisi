@@ -116,7 +116,7 @@ export default function AdminDashboardPage() {
           <div>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-100 text-xs font-bold">
               <ServerCog className="w-3.5 h-3.5" aria-hidden="true" />
-              Infrastruktur, Akun &amp; Pemeliharaan SIPENA
+              Infrastruktur, Akun &amp; Pemeliharaan GO SUPERVISI
             </span>
             <h2 className="font-display font-extrabold text-xl sm:text-2xl mt-1.5">
               Konsol Monitoring Server &amp; Tata Kelola Admin IT

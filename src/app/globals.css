@@ -113,7 +113,7 @@
 }
 
 /* Native modal dialog containment & backdrop (zero specificity so Tailwind utilities win) */
-:where(dialog.sipena-dialog) {
+:where(dialog.gosupervisi-dialog) {
   margin: auto;
   padding: 0;
   border: 1px solid #e2e8f0;
@@ -128,16 +128,16 @@
   overflow-y: auto;
 }
 
-:where(dialog.sipena-dialog[open]) {
+:where(dialog.gosupervisi-dialog[open]) {
   display: flex;
   flex-direction: column;
 }
 
-:where(dialog.sipena-dialog:modal) {
+:where(dialog.gosupervisi-dialog:modal) {
   overscroll-behavior: contain;
 }
 
-:where(dialog.sipena-dialog)::backdrop {
+:where(dialog.gosupervisi-dialog)::backdrop {
   background: rgb(15 23 42 / 0.65);
   backdrop-filter: blur(4px);
   overflow: hidden;
@@ -145,7 +145,7 @@
 }
 
 /* Native <progress> styling (vendor pseudo-elements kept in separate rules) */
-progress.sipena-progress {
+progress.gosupervisi-progress {
   --progress-track: #e2e8f0;
   --progress-fill: #027cc6;
   appearance: none;
@@ -158,23 +158,23 @@ progress.sipena-progress {
   block-size: 0.5rem;
 }
 
-progress.sipena-progress::-webkit-progress-bar {
+progress.gosupervisi-progress::-webkit-progress-bar {
   background: transparent;
 }
 
-progress.sipena-progress::-webkit-progress-value {
+progress.gosupervisi-progress::-webkit-progress-value {
   background: var(--progress-fill);
   border-radius: 9999px;
   transition: inline-size 0.3s ease;
 }
 
-progress.sipena-progress::-moz-progress-bar {
+progress.gosupervisi-progress::-moz-progress-bar {
   background: var(--progress-fill);
   border-radius: 9999px;
 }
 
 @media (forced-colors: active) {
-  progress.sipena-progress {
+  progress.gosupervisi-progress {
     border: 1px solid ButtonBorder;
     --progress-track: Canvas;
     --progress-fill: Highlight;

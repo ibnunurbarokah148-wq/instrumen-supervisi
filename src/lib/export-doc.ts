@@ -70,7 +70,7 @@ export function parseTemplateConfig(rawJson?: string): DokumenTemplateConfig {
         "DINAS PENDIDIKAN PROVINSI DKI JAKARTA • SDN 01 MENTENG",
       subJudulInstansi:
         parsed.subJudulInstansi ||
-        "SISTEM INFORMASI SUPERVISI & EVALUASI AKADEMIK BERBASIS AI (SIPENA)",
+        "SISTEM INFORMASI SUPERVISI & EVALUASI AKADEMIK BERBASIS AI (GO SUPERVISI)",
       alamatInstansi:
         parsed.alamatInstansi ||
         "Jl. Besuki No. 4, Menteng, Jakarta Pusat • Telp (021) 3192-4510",
@@ -410,7 +410,7 @@ export function generatePdfBuffer(
   doc.setFontSize(7);
   doc.setTextColor(100, 116, 139);
   doc.text(
-    `Dokumen Resmi SIPENA • No. Reg: ${noReg} • Dihasilkan secara elektronik dan dapat diverifikasi melalui Portal Supervisi Akademik.`,
+    `Dokumen Resmi GO SUPERVISI • No. Reg: ${noReg} • Dihasilkan secara elektronik dan dapat diverifikasi melalui Portal Supervisi Akademik.`,
     105,
     289,
     { align: "center" }

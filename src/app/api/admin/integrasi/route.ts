@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
         payloadJSON: JSON.stringify({
           event: "test_message",
           nomorTujuan: "6281234567890",
-          pesan: "[SIMULASI RETRY] Pengujian ketahanan pengiriman notifikasi SIPENA.",
+          pesan: "[SIMULASI RETRY] Pengujian ketahanan pengiriman notifikasi GO SUPERVISI.",
         }),
         pesan: "Simulasi error jaringan untuk uji tombol Retry Admin IT.",
       });

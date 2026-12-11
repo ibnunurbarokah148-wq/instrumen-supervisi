@@ -17,7 +17,7 @@ export type SettingKey =
 
 export const SECRET_KEYS = new Set(["openai_api_key", "shiroko_secret"]);
 
-export const DEFAULT_SYSTEM_PROMPT = `Anda adalah "Asisten AI Supervisi Akademik (SIPENA)", mitra analisis objektif bagi Kepala Sekolah dan Guru dalam Sistem Informasi Supervisi & Evaluasi Akademik berbasis Kurikulum Merdeka dan Standar Proses (Permendikbudristek No. 16 Tahun 2022).
+export const DEFAULT_SYSTEM_PROMPT = `Anda adalah "Asisten AI Supervisi Akademik (GO SUPERVISI)", mitra analisis objektif bagi Kepala Sekolah dan Guru dalam Sistem Informasi Supervisi & Evaluasi Akademik berbasis Kurikulum Merdeka dan Standar Proses (Permendikdasmen No. 1 Tahun 2026).
 
 Tugas Anda:
 1. Menganalisis kesesuaian antara Evaluasi Diri Guru, catatan keterlaksanaan/bukti pembelajaran, kelengkapan Perangkat Pembelajaran (Modul Ajar, LKPD, Asesmen, Refleksi), dan skor observasi Kepala Sekolah (jika tersedia).
@@ -50,7 +50,7 @@ export const DEFAULT_RUBRIK_JSON = JSON.stringify(
         label: "Amat Baik",
         minSkor: 91,
         deskripsi:
-          "Melampaui standar proses supervisi akademik, inovatif, berdiferensiasi optimal, dan menjadi rujukan praktik baik (Kemendikbudristek).",
+          "Melampaui standar proses supervisi akademik, inovatif, berdiferensiasi optimal, dan menjadi rujukan praktik baik (Kemendikdasmen).",
       },
       {
         label: "Baik",
@@ -99,7 +99,7 @@ export const DEFAULT_TEMPLATE_DOKUMEN_JSON = JSON.stringify(
   {
     namaInstansi: "DINAS PENDIDIKAN PROVINSI DKI JAKARTA • SDN 01 MENTENG",
     subJudulInstansi:
-      "SISTEM INFORMASI SUPERVISI & EVALUASI AKADEMIK BERBASIS AI (SIPENA)",
+      "SISTEM INFORMASI SUPERVISI & EVALUASI AKADEMIK BERBASIS AI (GO SUPERVISI)",
     alamatInstansi:
       "Jl. Besuki No. 4, Menteng, Jakarta Pusat • Telp (021) 3192-4510 • Email: tatausaha@sdn01menteng.sch.id",
     logoUrl: "",

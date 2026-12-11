@@ -254,7 +254,7 @@ export default function AdminLogKeamananPage() {
         >
           <table className="w-full text-left border-collapse">
             <caption id="tabel-log-caption" className="visually-hidden">
-              Log Aktivitas dan Audit Keamanan Sistem SIPENA
+              Log Aktivitas dan Audit Keamanan Sistem GO SUPERVISI
             </caption>
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-xs font-extrabold uppercase tracking-wider text-slate-600">

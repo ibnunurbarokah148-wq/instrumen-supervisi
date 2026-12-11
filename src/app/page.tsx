@@ -25,10 +25,10 @@ export default async function HomePage() {
           <SenseiMascot size="sm" mood="happy" />
           <div>
             <span className="text-xs font-extrabold uppercase tracking-wider text-blue-700 block">
-              Permendikbudristek No. 16 Tahun 2022
+              Permendikdasmen No. 1 Tahun 2026
             </span>
             <p className="font-display font-bold text-lg text-slate-900">
-              SIPENA • Supervisi &amp; Evaluasi Akademik
+              GO SUPERVISI • Supervisi &amp; Evaluasi Akademik
             </p>
           </div>
         </div>
@@ -37,7 +37,7 @@ export default async function HomePage() {
             href="/login"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-700 text-white hover:bg-blue-800 shadow-sm transition"
           >
-            Masuk SIPENA
+            Masuk GO SUPERVISI
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </nav>
@@ -66,8 +66,8 @@ export default async function HomePage() {
           </p>
         </div>
 
-        <section aria-label="Tiga peran utama SIPENA" className="mb-8">
-          <h2 className="visually-hidden">Tiga Peran Utama Ekosistem SIPENA</h2>
+        <section aria-label="Tiga peran utama GO SUPERVISI" className="mb-8">
+          <h2 className="visually-hidden">Tiga Peran Utama Ekosistem GO SUPERVISI</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
               <div>
@@ -180,14 +180,14 @@ export default async function HomePage() {
             href="/login"
             className="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-sm transition"
           >
-            Masuk ke SIPENA
+            Masuk ke GO SUPERVISI
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </section>
       </main>
 
       <footer className="max-w-6xl w-full mx-auto text-center text-xs text-slate-600">
-        SIPENA • Sistem Informasi Supervisi &amp; Evaluasi Akademik Berbasis AI • Arsitektur 3 Peran (Guru, Kepala Sekolah, Admin IT)
+        GO SUPERVISI • Sistem Informasi Supervisi &amp; Evaluasi Akademik Berbasis AI • Arsitektur 3 Peran (Guru, Kepala Sekolah, Admin IT)
       </footer>
     </div>
   );

@@ -501,7 +501,7 @@ export async function generateQuestionsWithAI(params: {
       {
         role: "system",
         content:
-          'Anda adalah pakar instrumen supervisi akademik Kurikulum Merdeka (Permendikbudristek No. 16 Tahun 2022). Buat daftar indikator supervisi guru dalam format JSON {"pertanyaan": [{"teks": "...", "tipe": "skala|pilihan_ganda|ya_tidak|isian_singkat|esai", "aspek": "Pembukaan Pembelajaran|Kegiatan Inti|Asesmen dan Penutup|Pemanfaatan Teknologi Informasi", "bobot": 1.0, "wajib": true, "opsi": []}]}',
+          'Anda adalah pakar instrumen supervisi akademik Kurikulum Merdeka (Permendikdasmen No. 1 Tahun 2026). Buat daftar indikator supervisi guru dalam format JSON {"pertanyaan": [{"teks": "...", "tipe": "skala|pilihan_ganda|ya_tidak|isian_singkat|esai", "aspek": "Pembukaan Pembelajaran|Kegiatan Inti|Asesmen dan Penutup|Pemanfaatan Teknologi Informasi", "bobot": 1.0, "wajib": true, "opsi": []}]}',
       },
       {
         role: "user",

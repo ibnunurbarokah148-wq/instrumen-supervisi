@@ -398,14 +398,14 @@ export default function KepsekPengesahanPage() {
                   BERITA ACARA &amp; RAPOR HASIL SUPERVISI AKADEMIK
                 </p>
                 <p className="font-bold text-blue-800">
-                  SISTEM INFORMASI SUPERVISI &amp; EVALUASI AKADEMIK (SIPENA)
+                  SISTEM INFORMASI SUPERVISI &amp; EVALUASI AKADEMIK (GO SUPERVISI)
                 </p>
               </div>
 
               <div className="flex items-center justify-between gap-4 bg-slate-50 border border-slate-200 rounded-xl p-3">
                 <div>
                   <div className="font-mono font-bold">
-                    No. Registrasi: {previewRow.nomorRegistrasi || `SIPENA-${previewRow.id.slice(0, 8).toUpperCase()}`}
+                    No. Registrasi: {previewRow.nomorRegistrasi || `GO-SUPERVISI-${previewRow.id.slice(0, 8).toUpperCase()}`}
                   </div>
                   <div className="text-emerald-800 font-bold mt-0.5">
                     Status: {previewRow.disahkan ? "DISAHKAN PERMANEN (IMMUTABLE)" : "DRAF PENILAIAN"}

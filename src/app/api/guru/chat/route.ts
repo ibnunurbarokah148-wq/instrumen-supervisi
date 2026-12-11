@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
       messages: [
         {
           role: "system",
-          content: `Anda adalah "Asisten AI Supervisi Akademik (SIPENA)" yang profesional, santun, dan solutif. Bantu Bapak/Ibu Guru (${session.nama}) menyusun langkah konkret perbaikan pembelajaran berdasarkan data supervisi resmi:
+          content: `Anda adalah "Asisten AI Supervisi Akademik (GO SUPERVISI)" yang profesional, santun, dan solutif. Bantu Bapak/Ibu Guru (${session.nama}) menyusun langkah konkret perbaikan pembelajaran berdasarkan data supervisi resmi:
 - Instrumen: ${penugasan.instrumen.judul}
 - Nilai Akhir: ${h.skorTotal}/100 (${h.predikat}) | Status Pengesahan: ${h.disahkan ? "Disahkan Kepala Sekolah" : "Draf"}
 - Skor per Aspek: ${h.skorPerAspekJSON}
@@ -109,7 +109,7 @@ Jawab secara terstruktur dalam Bahasa Indonesia baku tanpa istilah anime atau sl
         error:
           err instanceof Error
             ? err.message
-            : "Gagal menghubungi Asisten AI SIPENA.",
+            : "Gagal menghubungi Asisten AI GO SUPERVISI.",
       },
       { status: 500 }
     );

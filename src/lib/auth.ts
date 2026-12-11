@@ -35,7 +35,7 @@ export interface SessionPayload {
 
 function getSecretKey(): Uint8Array {
   const secret =
-    process.env.JWT_SECRET || "sipena-supervisi-akademik-secret-jwt-2026";
+    process.env.JWT_SECRET || "go-supervisi-akademik-secret-jwt-2026";
   return new TextEncoder().encode(secret);
 }
 

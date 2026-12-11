@@ -467,7 +467,7 @@ export default function GuruPerangkatSupervisiPage() {
       <div role="status" aria-live="polite" className="p-12 text-center">
         <SenseiMascot size="lg" mood="thinking" decorative className="mx-auto mb-3" />
         <p className="text-sm font-bold text-slate-700">
-          Sistem SIPENA sedang memuat ruang Administrasi Modul Ajar &amp; Perangkat Supervisi...
+          Sistem GO SUPERVISI sedang memuat ruang Administrasi Modul Ajar &amp; Perangkat Supervisi...
         </p>
       </div>
     );

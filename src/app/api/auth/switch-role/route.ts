@@ -17,7 +17,7 @@ const SwitchSchema = z.object({
 });
 
 /**
- * Endpoint demo 1-klik untuk berpindah antar 3 peran SIPENA
+ * Endpoint demo 1-klik untuk berpindah antar 3 peran GO SUPERVISI
  * (Guru, Kepala Sekolah, Admin IT).
  */
 export async function POST(req: NextRequest) {

@@ -112,7 +112,7 @@ export function KepsekShell({ children }: { children: React.ReactNode }) {
   const currentPageTitle =
     KEPSEK_NAV.find((n) =>
       n.href === "/kepsek" ? pathname === "/kepsek" : pathname.startsWith(n.href)
-    )?.label || "Portal Kepala Sekolah SIPENA";
+    )?.label || "Portal Kepala Sekolah GO SUPERVISI";
 
   const isMobileDrawerOpen = !isDesktop && sidebarOpen;
 
@@ -150,7 +150,7 @@ export function KepsekShell({ children }: { children: React.ReactNode }) {
                   Supervisor Akademik
                 </div>
                 <p className="font-display font-bold text-base text-slate-900 leading-tight mt-0.5">
-                  SIPENA Kepala Sekolah
+                  GO SUPERVISI Kepala Sekolah
                 </p>
                 <p className="text-xs text-slate-600">
                   {user?.jabatan || "Kepala Sekolah"}
@@ -247,7 +247,7 @@ export function KepsekShell({ children }: { children: React.ReactNode }) {
                 {currentPageTitle}
               </h1>
               <p className="text-xs text-slate-600 hidden sm:block">
-                SIPENA — Workspace Supervisor Akademik Kepala Sekolah
+                GO SUPERVISI — Workspace Supervisor Akademik Kepala Sekolah
               </p>
             </div>
           </div>

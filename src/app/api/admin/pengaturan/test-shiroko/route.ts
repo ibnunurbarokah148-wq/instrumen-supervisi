@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
       event: "test_message",
       nomorTujuan,
       pesan:
-        "📋 [SIPENA Supervisi Akademik] Uji coba koneksi Bot WhatsApp Gateway berhasil. Notifikasi & laporan PDF supervisi siap dikirim ke Guru dan Supervisor.",
+        "📋 [GO SUPERVISI Supervisi Akademik] Uji coba koneksi Bot WhatsApp Gateway berhasil. Notifikasi & laporan PDF supervisi siap dikirim ke Guru dan Supervisor.",
       timestamp: new Date().toISOString(),
     };
 

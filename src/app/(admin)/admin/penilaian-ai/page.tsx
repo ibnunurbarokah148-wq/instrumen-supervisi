@@ -99,7 +99,7 @@ export default function AdminPenilaianAiPage() {
       });
       if (res.ok) {
         setToast(
-          "Pengaturan System Prompt AI Co-Evaluator, Bobot 4 Aspek & Rubrik SIPENA berhasil disimpan!"
+          "Pengaturan System Prompt AI Co-Evaluator, Bobot 4 Aspek & Rubrik GO SUPERVISI berhasil disimpan!"
         );
         setTimeout(() => setToast(""), 4500);
       } else {
@@ -141,10 +141,10 @@ export default function AdminPenilaianAiPage() {
             </span>
             <h2 className="font-display font-bold text-lg text-slate-900 mt-1 flex items-center gap-2">
               <Bot className="w-5 h-5 text-blue-700" aria-hidden="true" />
-              1. Editor System Prompt Asisten AI Co-Evaluator (SIPENA)
+              1. Editor System Prompt Asisten AI Co-Evaluator (GO SUPERVISI)
             </h2>
             <p className="text-xs text-slate-600">
-              AI berperan sebagai mitra penyusun draf analisis supervisi akademik berbasis Kurikulum Merdeka dan Permendikbudristek No. 16 Tahun 2022 untuk ditinjau &amp; disahkan oleh Kepala Sekolah.
+              AI berperan sebagai mitra penyusun draf analisis supervisi akademik berbasis Kurikulum Merdeka dan Permendikdasmen No. 1 Tahun 2026 untuk ditinjau &amp; disahkan oleh Kepala Sekolah.
             </p>
           </div>
           <button
@@ -175,7 +175,7 @@ export default function AdminPenilaianAiPage() {
       <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-card space-y-4">
         <div className="border-b border-slate-100 pb-4">
           <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
-            Rubrik Permendikbudristek
+            Rubrik Permendikdasmen
           </span>
           <h2 className="font-display font-bold text-lg text-slate-900 mt-1 flex items-center gap-2">
             <Sliders className="w-5 h-5 text-amber-700" aria-hidden="true" />

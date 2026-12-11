@@ -10,7 +10,7 @@ interface SenseiMascotProps {
 }
 
 /**
- * Emblem Institusi Formal SIPENA — Sistem Informasi Supervisi & Evaluasi Akademik.
+ * Emblem Institusi Formal GO SUPERVISI — Sistem Informasi Supervisi & Evaluasi Akademik.
  * Menggunakan ID gradient per-instans via useId() agar tidak duplikat di DOM.
  */
 export function SenseiMascot({
@@ -20,8 +20,8 @@ export function SenseiMascot({
   className = "",
 }: SenseiMascotProps) {
   const uid = useId().replace(/:/g, "");
-  const shieldGradId = `sipenaShieldBg-${uid}`;
-  const goldGradId = `sipenaGold-${uid}`;
+  const shieldGradId = `goSupervisiShieldBg-${uid}`;
+  const goldGradId = `goSupervisiGold-${uid}`;
 
   const dimensions = {
     sm: "w-11 h-11",
@@ -35,7 +35,7 @@ export function SenseiMascot({
       ? "Asisten AI Co-Evaluator • Analisis Instrumen Supervisi"
       : mood === "control"
       ? "Panel Kontrol Kepala Sekolah & Manajemen Sistem"
-      : "SIPENA • Sistem Informasi Supervisi & Evaluasi Akademik";
+      : "GO SUPERVISI • Sistem Informasi Supervisi & Evaluasi Akademik";
 
   return (
     <div
@@ -157,11 +157,11 @@ export function SenseiMascot({
 
         {/* Pita Status */}
         <rect
-          x="37"
+          x="22"
           y="83"
-          width="46"
-          height="12"
-          rx="6"
+          width="76"
+          height="13"
+          rx="6.5"
           fill="#0f172a"
           fillOpacity="0.85"
           stroke="#38bdf8"
@@ -169,15 +169,15 @@ export function SenseiMascot({
         />
         <text
           x="60"
-          y="91.5"
+          y="92"
           textAnchor="middle"
           fill="#f8fafc"
-          fontSize="7.5"
+          fontSize="6.8"
           fontWeight="bold"
           fontFamily="sans-serif"
-          letterSpacing="0.8"
+          letterSpacing="0.3"
         >
-          SIPENA
+          GO SUPERVISI
         </text>
       </svg>
     </div>

@@ -111,7 +111,7 @@ export default function GuruProfilPage() {
               Profil Akun Guru
             </span>
             <h1 className="font-display font-extrabold text-xl text-slate-900 mt-1">
-              {nama || "Pendidik SIPENA"}
+              {nama || "Pendidik GO SUPERVISI"}
             </h1>
             <p className="text-xs text-slate-600">{email}</p>
           </div>

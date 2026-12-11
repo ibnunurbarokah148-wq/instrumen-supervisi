@@ -116,7 +116,7 @@ export default function GuruHasilDetailPage() {
     {
       role: "assistant",
       content:
-        "Selamat datang di Asisten AI Supervisi Akademik SIPENA. Anda dapat menanyakan strategi menindaklanjuti catatan Kepala Sekolah, rencana implementasi RTL, atau ide perbaikan perangkat ajar.",
+        "Selamat datang di Asisten AI Supervisi Akademik GO SUPERVISI. Anda dapat menanyakan strategi menindaklanjuti catatan Kepala Sekolah, rencana implementasi RTL, atau ide perbaikan perangkat ajar.",
     },
   ]);
   const [chatInput, setChatInput] = useState("");
@@ -633,7 +633,7 @@ export default function GuruHasilDetailPage() {
           <SenseiMascot size="sm" mood="thinking" decorative />
           <div>
             <h2 className="font-display font-bold text-base text-slate-900 flex items-center gap-1.5">
-              Asisten AI Supervisi Akademik (SIPENA Advisor)
+              Asisten AI Supervisi Akademik (GO SUPERVISI Advisor)
               <Sparkles className="w-4 h-4 text-blue-700" aria-hidden="true" />
             </h2>
             <p className="text-xs text-slate-600">
@@ -736,7 +736,7 @@ export default function GuruHasilDetailPage() {
               PEMERINTAH PROVINSI / DINAS PENDIDIKAN • SATUAN PENDIDIKAN
             </p>
             <p className="font-bold text-xs text-blue-800">
-              SISTEM INFORMASI SUPERVISI &amp; EVALUASI AKADEMIK (SIPENA)
+              SISTEM INFORMASI SUPERVISI &amp; EVALUASI AKADEMIK (GO SUPERVISI)
             </p>
             <p className="text-xs text-slate-600">
               Dokumen Berita Acara &amp; Rapor Supervisi Akademik Terstandar
@@ -750,7 +750,7 @@ export default function GuruHasilDetailPage() {
                 LAPORAN HASIL SUPERVISI AKADEMIK
               </div>
               <div className="font-mono text-xs text-slate-700 mt-0.5">
-                No. Registrasi: {hasil.nomorRegistrasi || `SIPENA-${hasil.id.slice(0, 8).toUpperCase()}`}
+                No. Registrasi: {hasil.nomorRegistrasi || `GO-SUPERVISI-${hasil.id.slice(0, 8).toUpperCase()}`}
               </div>
               <div className="text-xs font-bold text-emerald-800 mt-0.5">
                 Status: {hasil.disahkan ? "DISAHKAN PERMANEN (IMMUTABLE)" : "DRAF PENILAIAN"}

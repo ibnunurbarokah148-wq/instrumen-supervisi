@@ -336,7 +336,7 @@ export default function AdminUsersPage() {
           </div>
         ) : (
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
-            <caption className="visually-hidden">Daftar Pengguna SIPENA 3 Peran</caption>
+            <caption className="visually-hidden">Daftar Pengguna GO SUPERVISI 3 Peran</caption>
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600">
                 <th scope="col" className="p-3.5 font-bold">Nama &amp; Email</th>
@@ -480,7 +480,7 @@ export default function AdminUsersPage() {
           {editTarget && (
             <label className="flex items-center gap-2 font-bold text-slate-800 cursor-pointer pt-1">
               <input type="checkbox" checked={aktif} onChange={(e) => setAktif(e.target.checked)} className="rounded" />
-              Akun Aktif (Dapat masuk ke sistem SIPENA)
+              Akun Aktif (Dapat masuk ke sistem GO SUPERVISI)
             </label>
           )}
 

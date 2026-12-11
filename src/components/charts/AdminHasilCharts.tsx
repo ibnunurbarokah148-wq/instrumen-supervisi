@@ -162,7 +162,7 @@ export function AdminHasilCharts({
       <figure className="bg-white rounded-3xl border border-slate-200 p-6 shadow-card">
         <figcaption className="mb-3">
           <h2 className="font-display font-bold text-base text-slate-900">
-            4. Distribusi Predikat Mutu (Permendikbudristek)
+            4. Distribusi Predikat Mutu (Permendikdasmen)
           </h2>
           <p className="text-xs text-slate-600">
             Sebaran hasil supervisi: Amat Baik (≥91), Baik (≥81), Cukup (≥71),

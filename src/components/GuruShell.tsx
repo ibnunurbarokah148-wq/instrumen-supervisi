@@ -68,7 +68,7 @@ export function GuruShell({ children }: { children: React.ReactNode }) {
         Langsung ke konten utama
       </a>
 
-      {/* Header Utama Portal Pendidik SIPENA */}
+      {/* Header Utama Portal Pendidik GO SUPERVISI */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
         <div className="max-w-5xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <Link href="/guru" className="flex items-center gap-2.5 group">
@@ -76,7 +76,7 @@ export function GuruShell({ children }: { children: React.ReactNode }) {
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="font-display font-extrabold text-sm sm:text-base text-slate-900">
-                  SIPENA — Portal Pendidik
+                  GO SUPERVISI — Portal Pendidik
                 </span>
                 <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">
                   <ShieldCheck className="w-3 h-3" aria-hidden="true" />

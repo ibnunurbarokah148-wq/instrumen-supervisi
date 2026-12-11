@@ -27,7 +27,7 @@ export async function ensureSeeded(forceReset: boolean = false) {
       prisma.perangkatSupervisi.count(),
     ]);
 
-    // Jika sudah ada 3 role SIPENA (tanpa role lama) dan perangkat sudah ada, tidak perlu re-seed
+    // Jika sudah ada 3 role GO SUPERVISI (tanpa role lama) dan perangkat sudah ada, tidak perlu re-seed
     if (
       userCount > 0 &&
       kepsekCount > 0 &&
@@ -49,7 +49,7 @@ export async function ensureSeeded(forceReset: boolean = false) {
   await prisma.logAktivitas.deleteMany();
   await prisma.user.deleteMany();
 
-  // Bersihkan pengaturan lama (Fish Audio / Podcast) & isi pengaturan SIPENA default
+  // Bersihkan pengaturan lama (Fish Audio / Podcast) & isi pengaturan GO SUPERVISI default
   await prisma.pengaturan.deleteMany({
     where: {
       OR: [
@@ -81,7 +81,7 @@ export async function ensureSeeded(forceReset: boolean = false) {
   // 1. Administrator IT & Pengelola Server
   const admin = await prisma.user.create({
     data: {
-      nama: "Administrator IT SIPENA",
+      nama: "Administrator IT GO SUPERVISI",
       email: process.env.ADMIN_DEFAULT_EMAIL || "admin@sekolah.sch.id",
       nip: "198501012010011001",
       passwordHash: adminPass,
@@ -112,7 +112,7 @@ export async function ensureSeeded(forceReset: boolean = false) {
     },
   });
 
-  // 3. Empat Akun Guru dengan beragam tahap workflow SIPENA
+  // 3. Empat Akun Guru dengan beragam tahap workflow GO SUPERVISI
   const guru1 = await prisma.user.create({
     data: {
       nama: "Budi Santoso, S.Pd., M.Pd.",
@@ -183,7 +183,7 @@ export async function ensureSeeded(forceReset: boolean = false) {
       judul:
         "Instrumen Supervisi Akademik Standar Proses (Kurikulum Merdeka)",
       deskripsi:
-        "Instrumen observasi pembelajaran terstandar Permendikbudristek No. 16 Tahun 2022 mencakup 4 aspek: Pembukaan Pembelajaran, Kegiatan Inti Berdiferensiasi, Asesmen & Penutup, serta Pemanfaatan TIK.",
+        "Instrumen observasi pembelajaran terstandar Permendikdasmen No. 1 Tahun 2026 mencakup 4 aspek: Pembukaan Pembelajaran, Kegiatan Inti Berdiferensiasi, Asesmen & Penutup, serta Pemanfaatan TIK.",
       versi: 1,
       status: "aktif",
       pertanyaan: {
@@ -426,7 +426,7 @@ export async function ensureSeeded(forceReset: boolean = false) {
     include: { pertanyaan: { orderBy: { urutan: "asc" } } },
   });
 
-  // Helper seed penugasan lengkap dengan tahapan SIPENA
+  // Helper seed penugasan lengkap dengan tahapan GO SUPERVISI
   async function seedSupervisiRecord(opts: {
     guru: typeof guru1;
     instrumen: typeof instrumen1;
@@ -595,7 +595,7 @@ export async function ensureSeeded(forceReset: boolean = false) {
       },
     ],
     kesimpulan:
-      "Pelaksanaan pembelajaran Matematika oleh Bapak Budi Santoso meraih nilai 92,5 (Amat Baik). Integrasi pembelajaran berdiferensiasi dan simulasi GeoGebra memenuhi standar proses Permendikbudristek No. 16 Tahun 2022 dan layak menjadi praktik baik sekolah.",
+      "Pelaksanaan pembelajaran Matematika oleh Bapak Budi Santoso meraih nilai 92,5 (Amat Baik). Integrasi pembelajaran berdiferensiasi dan simulasi GeoGebra memenuhi standar proses Permendikdasmen No. 1 Tahun 2026 dan layak menjadi praktik baik sekolah.",
     kekuatan: [
       "Penerapan pembelajaran berdiferensiasi konten & produk terlaksana konsisten.",
       "Integrasi GeoGebra interaktif membuat pemahaman grafik fungsi meningkat signifikan.",
@@ -962,11 +962,11 @@ export async function ensureSeeded(forceReset: boolean = false) {
         userId: admin.id,
         namaUser: admin.nama,
         role: "admin",
-        aksi: "INIT_SIPENA",
+        aksi: "INIT_GO_SUPERVISI",
         entitas: "sistem",
         nilaiBaru: "3 Role (Guru, Kepala Sekolah, Admin IT)",
         detail:
-          "Inisialisasi sistem SIPENA v2.5 (3 Peran: Guru, Kepala Sekolah, Admin IT + Bot WhatsApp Shiroko)",
+          "Inisialisasi sistem GO SUPERVISI v2.5 (3 Peran: Guru, Kepala Sekolah, Admin IT + Bot WhatsApp Shiroko)",
       },
       {
         userId: kepsek.id,

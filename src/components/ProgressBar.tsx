@@ -30,7 +30,7 @@ export function ProgressBar({
 
   return (
     <progress
-      className={`sipena-progress ${className}`}
+      className={`gosupervisi-progress ${className}`}
       value={value !== undefined ? Math.min(max, Math.max(0, value)) : undefined}
       max={max}
       aria-label={label}

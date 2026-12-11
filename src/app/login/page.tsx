@@ -123,7 +123,7 @@ export default function UnifiedLoginPage() {
             Portal Masuk Terpadu • 3 Peran Resmi
           </div>
           <h1 className="font-display font-extrabold text-2xl text-slate-900 mt-2">
-            Masuk ke SIPENA
+            Masuk ke GO SUPERVISI
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-1">
             Satu gerbang masuk untuk Guru, Kepala Sekolah, dan Admin IT. Anda
@@ -262,7 +262,7 @@ export default function UnifiedLoginPage() {
                 disabled={loading}
                 className="w-full py-3.5 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-sm disabled:opacity-50 transition"
               >
-                {loading ? "Sedang Memeriksa Sesi..." : "Masuk ke Sistem SIPENA"}
+                {loading ? "Sedang Memeriksa Sesi..." : "Masuk ke Sistem GO SUPERVISI"}
               </button>
 
               {process.env.NEXT_PUBLIC_HIDE_DEMO_SWITCHER !== "true" && (

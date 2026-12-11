@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Masuk SIPENA",
+  title: "Masuk GO SUPERVISI",
 };
 
 export default function LoginLayout({

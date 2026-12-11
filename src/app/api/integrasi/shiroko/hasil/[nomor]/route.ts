@@ -93,7 +93,7 @@ export async function GET(
     );
     const terakhir = selesaiList[0];
 
-    let pesanWASiapKirim = `📋 *RINGKASAN SUPERVISI AKADEMIK SIPENA*\nNama: *${guru.nama}*\nNIP: ${guru.nip || "-"}\nMapel: ${guru.mapel || "Umum"}\n\n`;
+    let pesanWASiapKirim = `📋 *RINGKASAN SUPERVISI AKADEMIK GO SUPERVISI*\nNama: *${guru.nama}*\nNIP: ${guru.nip || "-"}\nMapel: ${guru.mapel || "Umum"}\n\n`;
 
     if (terakhir?.hasil) {
       const h = terakhir.hasil;

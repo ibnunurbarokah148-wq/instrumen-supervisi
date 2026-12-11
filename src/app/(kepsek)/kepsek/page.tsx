@@ -122,7 +122,7 @@ export default function KepsekDashboardPage() {
             <SenseiMascot size="md" mood="control" decorative className="shrink-0" />
             <div>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-100 text-xs font-bold">
-                Workspace Supervisor Akademik • Permendikbudristek No. 16 Tahun 2022
+                Workspace Supervisor Akademik • Permendikdasmen No. 1 Tahun 2026
               </span>
               <h2 className="font-display font-extrabold text-xl sm:text-2xl mt-1.5">
                 Beranda Eksekutif Supervisi Kepala Sekolah

@@ -406,7 +406,7 @@ export default function AdminInstrumenPage() {
           })),
         ]);
         showToastMsg(
-          `Asisten AI SIPENA berhasil menambahkan ${data.questions.length} pertanyaan untuk topik "${aiTopic}"!`
+          `Asisten AI GO SUPERVISI berhasil menambahkan ${data.questions.length} pertanyaan untuk topik "${aiTopic}"!`
         );
       } else {
         showToastMsg(data.error || "Gagal membuat soal dengan AI.", "err");
@@ -568,7 +568,7 @@ export default function AdminInstrumenPage() {
               Asisten Pembuat Soal AI
             </div>
             <h2 className="font-display font-bold text-slate-900 text-sm">
-              Buat Pertanyaan dengan Asisten AI SIPENA
+              Buat Pertanyaan dengan Asisten AI GO SUPERVISI
             </h2>
             <p className="text-xs text-slate-600">
               Masukkan topik supervisi, Asisten AI akan menyarankan butir indikator lengkap dengan aspek &amp; bobotnya.

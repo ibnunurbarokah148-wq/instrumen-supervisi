@@ -90,7 +90,7 @@ export async function GET() {
   }));
 
   let narasiPerkembangan =
-    "Asisten AI SIPENA siap mendampingi peningkatan mutu pembelajaran dan refleksi tindak lanjut supervisi Anda.";
+    "Asisten AI GO SUPERVISI siap mendampingi peningkatan mutu pembelajaran dan refleksi tindak lanjut supervisi Anda.";
   if (riwayatTren.length >= 2) {
     const prev = riwayatTren[riwayatTren.length - 2];
     const curr = riwayatTren[riwayatTren.length - 1];

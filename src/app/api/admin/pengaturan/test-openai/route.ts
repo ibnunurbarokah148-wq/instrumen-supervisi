@@ -61,11 +61,11 @@ export async function POST(req: NextRequest) {
           {
             role: "system",
             content:
-              "Anda adalah Asisten AI Supervisi Akademik SIPENA. Balas uji koneksi ini secara singkat, formal, dan informatif dalam 1-2 kalimat.",
+              "Anda adalah Asisten AI Supervisi Akademik GO SUPERVISI. Balas uji koneksi ini secara singkat, formal, dan informatif dalam 1-2 kalimat.",
           },
           {
             role: "user",
-            content: "Halo Asisten AI SIPENA, tes koneksi streaming sistem supervisi!",
+            content: "Halo Asisten AI GO SUPERVISI, tes koneksi streaming sistem supervisi!",
           },
         ],
       });
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
         {
           role: "system",
           content:
-            "Anda adalah Asisten AI Supervisi Akademik SIPENA. Balas singkat dalam 1 kalimat formal.",
+            "Anda adalah Asisten AI Supervisi Akademik GO SUPERVISI. Balas singkat dalam 1 kalimat formal.",
         },
         {
           role: "user",

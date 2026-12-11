@@ -108,7 +108,7 @@ export function ModalDialog({
       aria-labelledby={titleId}
       aria-label={!titleId ? ariaLabel : undefined}
       {...closedByProps}
-      className={`sipena-dialog ${className}`}
+      className={`gosupervisi-dialog ${className}`}
     >
       {open ? children : null}
     </dialog>

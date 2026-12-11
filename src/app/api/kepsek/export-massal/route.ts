@@ -100,7 +100,7 @@ export async function GET(req: NextRequest) {
     return new NextResponse(new Uint8Array(zipBuffer), {
       headers: {
         "Content-Type": "application/zip",
-        "Content-Disposition": `attachment; filename="Rekap_Supervisi_Massal_SIPENA.zip"`,
+        "Content-Disposition": `attachment; filename="Rekap_Supervisi_Massal_GO_SUPERVISI.zip"`,
       },
     });
   }
@@ -159,7 +159,7 @@ export async function GET(req: NextRequest) {
   return new NextResponse(csvContent, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="Rekap_Supervisi_SIPENA.csv"`,
+      "Content-Disposition": `attachment; filename="Rekap_Supervisi_GO_SUPERVISI.csv"`,
     },
   });
 }
