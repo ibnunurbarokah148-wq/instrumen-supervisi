@@ -51,6 +51,24 @@ function applySecurityHeaders(
   return res;
 }
 
+function buildPublicUrl(req: NextRequest, targetPath: string): URL {
+  const forwardedHost = req.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+  const host = forwardedHost || req.headers.get("host")?.trim();
+  const forwardedProto = req.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim();
+  const proto =
+    forwardedProto || req.nextUrl.protocol.replace(":", "") || "https";
+  if (host) {
+    return new URL(targetPath, `${proto}://${host}`);
+  }
+  return new URL(targetPath, req.url);
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isApi = pathname.startsWith("/api");
@@ -172,7 +190,7 @@ export async function middleware(req: NextRequest) {
     const target = session ? getDashboardPathByRole(session.role) : "/login";
     return applySecurityHeaders(
       req,
-      NextResponse.redirect(new URL(target, req.url)),
+      NextResponse.redirect(buildPublicUrl(req, target)),
       false
     );
   }
@@ -182,7 +200,7 @@ export async function middleware(req: NextRequest) {
       return applySecurityHeaders(
         req,
         NextResponse.redirect(
-          new URL(getDashboardPathByRole(session.role), req.url)
+          buildPublicUrl(req, getDashboardPathByRole(session.role))
         ),
         false
       );
@@ -193,12 +211,15 @@ export async function middleware(req: NextRequest) {
   // 5. Proteksi Halaman Admin IT (/admin/*)
   if (pathname.startsWith("/admin")) {
     if (!session) {
-      const loginUrl = new URL("/login", req.url);
+      const loginUrl = buildPublicUrl(req, "/login");
       loginUrl.searchParams.set("redirect", pathname);
       return applySecurityHeaders(req, NextResponse.redirect(loginUrl), false);
     }
     if (session.role !== "admin") {
-      const targetUrl = new URL(getDashboardPathByRole(session.role), req.url);
+      const targetUrl = buildPublicUrl(
+        req,
+        getDashboardPathByRole(session.role)
+      );
       targetUrl.searchParams.set("error", "unauthorized");
       return applySecurityHeaders(
         req,
@@ -212,12 +233,15 @@ export async function middleware(req: NextRequest) {
   // 6. Proteksi Halaman Kepala Sekolah (/kepsek/*)
   if (pathname.startsWith("/kepsek")) {
     if (!session) {
-      const loginUrl = new URL("/login", req.url);
+      const loginUrl = buildPublicUrl(req, "/login");
       loginUrl.searchParams.set("redirect", pathname);
       return applySecurityHeaders(req, NextResponse.redirect(loginUrl), false);
     }
     if (session.role !== "kepala_sekolah") {
-      const targetUrl = new URL(getDashboardPathByRole(session.role), req.url);
+      const targetUrl = buildPublicUrl(
+        req,
+        getDashboardPathByRole(session.role)
+      );
       targetUrl.searchParams.set("error", "unauthorized");
       return applySecurityHeaders(
         req,
@@ -231,12 +255,15 @@ export async function middleware(req: NextRequest) {
   // 7. Proteksi Halaman Guru (/guru/*)
   if (pathname.startsWith("/guru")) {
     if (!session) {
-      const loginUrl = new URL("/login", req.url);
+      const loginUrl = buildPublicUrl(req, "/login");
       loginUrl.searchParams.set("redirect", pathname);
       return applySecurityHeaders(req, NextResponse.redirect(loginUrl), false);
     }
     if (session.role !== "guru") {
-      const targetUrl = new URL(getDashboardPathByRole(session.role), req.url);
+      const targetUrl = buildPublicUrl(
+        req,
+        getDashboardPathByRole(session.role)
+      );
       targetUrl.searchParams.set("error", "unauthorized");
       return applySecurityHeaders(
         req,
